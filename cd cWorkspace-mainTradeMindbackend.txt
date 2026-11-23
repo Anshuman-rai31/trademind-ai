@@ -1,0 +1,9 @@
+cd c:\Workspace-main\TradeMind\backend
+.\.venv\Scripts\python.exe -m uvicorn trademind.api.main:app --reload --port 8000
+
+
+cd c:\Workspace-main\TradeMind\frontend
+# Create .env switching off mock mode
+Copy-Item .env.example .env
+# Edit .env and set VITE_USE_MOCK=false
+npm run dev

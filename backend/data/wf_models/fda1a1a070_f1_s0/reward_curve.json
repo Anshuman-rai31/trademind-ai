@@ -1,0 +1,10 @@
+{
+  "run_id": "fda1a1a070",
+  "seed": 0,
+  "timesteps": [
+    64
+  ],
+  "mean_rewards": [
+    0.0009121424814111379
+  ]
+}

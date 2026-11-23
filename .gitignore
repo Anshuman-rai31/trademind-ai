@@ -1,0 +1,111 @@
+
+# ==============================
+# ENVIRONMENT VARIABLES / SECRETS
+# ==============================
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# ==============================
+# PYTHON / BACKEND
+# ==============================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.mypy_cache/
+.ruff_cache/
+
+# ==============================
+# MACHINE LEARNING ARTIFACTS
+# ==============================
+*.pt
+*.pth
+*.onnx
+*.pkl
+*.joblib
+*.h5
+*.keras
+
+# Training logs and checkpoints
+runs/
+logs/
+checkpoints/
+tensorboard/
+wandb/
+
+# Generated datasets
+data/raw/
+data/processed/
+
+# ==============================
+# DATABASES
+# ==============================
+*.db
+*.sqlite
+*.sqlite3
+
+# ==============================
+# FRONTEND / NODE
+# ==============================
+node_modules/
+dist/
+build/
+.next/
+.nuxt/
+.output/
+coverage/
+.vite/
+.parcel-cache/
+*.tsbuildinfo
+
+# ==============================
+# LOGS
+# ==============================
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# ==============================
+# EDITORS / IDE
+# ==============================
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+.idea/
+*.swp
+*.swo
+
+# ==============================
+# OS FILES
+# ==============================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ==============================
+# DOCKER
+# ==============================
+*.pid

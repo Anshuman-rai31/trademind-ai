@@ -1,0 +1,54 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-ink-950 text-bone;
+    font-feature-settings: "cv11", "ss01";
+  }
+  *:focus-visible {
+    @apply outline-none ring-1 ring-gold/50 ring-offset-2 ring-offset-ink-950;
+  }
+  /* Custom scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #111; }
+  ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #444; }
+}
+
+@layer components {
+  .eyebrow {
+    @apply text-eyebrow uppercase tracking-widest text-bone-faint font-mono;
+  }
+  .panel {
+    @apply rounded-lg border border-ink-600 bg-ink-900/80 backdrop-blur-sm;
+  }
+  .pill-btn {
+    @apply inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-all duration-200;
+  }
+  .pill-btn-primary {
+    @apply pill-btn bg-bone text-ink-950 hover:bg-bone/90;
+  }
+  .pill-btn-ghost {
+    @apply pill-btn border border-ink-500 text-bone-dim hover:border-gold/40 hover:text-bone;
+  }
+  .skeleton-bar {
+    @apply animate-pulse rounded bg-ink-700;
+  }
+}
+
+/* Reduced motion: disable all animations and transitions */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
