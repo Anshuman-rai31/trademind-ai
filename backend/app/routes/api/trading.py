@@ -133,14 +133,48 @@ def rebalance_portfolio(name_or_id: str):
     """Execute simulated rebalancing across configured stock bucket assets."""
     payload = request.get_json(silent=True) or {}
     bar_idx = payload.get("bar_idx")
+    mode = payload.get("mode", "TARGET")
     service = TradingPipelineService()
     try:
-        result = service.rebalance_portfolio(name_or_id=name_or_id, step_bar_idx=bar_idx)
+        result = service.rebalance_portfolio(name_or_id=name_or_id, step_bar_idx=bar_idx, mode=mode)
         return api_response(data=result, status_code=200)
     except ValueError as exc:
         return api_error(message=str(exc), code="BAD_REQUEST", status_code=400)
     except Exception as exc:
         return api_error(message=f"Rebalance failed: {exc}", code="SERVER_ERROR", status_code=500)
+
+
+@api_bp.route("/trading/portfolios/<name_or_id>/risk-check", methods=["POST"])
+def check_portfolio_risk_protection(name_or_id: str):
+    """Execute automated stop-loss and take-profit checks across open positions."""
+    payload = request.get_json(silent=True) or {}
+    stop_loss = float(payload.get("stop_loss_pct", 5.0))
+    take_profit = float(payload.get("take_profit_pct", 12.0))
+    service = TradingPipelineService()
+    try:
+        result = service.check_and_execute_risk_protection(
+            name_or_id=name_or_id,
+            stop_loss_pct=stop_loss,
+            take_profit_pct=take_profit,
+        )
+        return api_response(data=result, status_code=200)
+    except ValueError as exc:
+        return api_error(message=str(exc), code="BAD_REQUEST", status_code=400)
+    except Exception as exc:
+        return api_error(message=f"Risk protection check failed: {exc}", code="SERVER_ERROR", status_code=500)
+
+
+@api_bp.route("/trading/portfolios/<name_or_id>/analytics", methods=["GET"])
+def get_portfolio_analytics(name_or_id: str):
+    """Retrieve comprehensive risk analytics: Sharpe, Beta vs Nifty 50, VaR, and Sector breakdown."""
+    service = TradingPipelineService()
+    try:
+        analytics = service.get_portfolio_analytics(name_or_id)
+        return api_response(data=analytics, status_code=200)
+    except ValueError as exc:
+        return api_error(message=str(exc), code="BAD_REQUEST", status_code=400)
+    except Exception as exc:
+        return api_error(message=f"Failed to calculate analytics: {exc}", code="SERVER_ERROR", status_code=500)
 
 
 @api_bp.route("/trading/portfolios/<name_or_id>/snapshots", methods=["GET"])
@@ -153,6 +187,19 @@ def get_portfolio_snapshots(name_or_id: str):
 
     snapshots = service.get_portfolio_snapshots(portfolio.id)
     return api_response(data=[s.to_dict() for s in snapshots])
+
+
+@api_bp.route("/trading/portfolios/<name_or_id>/forecast", methods=["GET"])
+def get_portfolio_forecast(name_or_id: str):
+    """Generate multi-horizon AI valuation predictions (1-day, 2-day, 1-month) for any portfolio."""
+    service = TradingPipelineService()
+    try:
+        forecast = service.predict_portfolio_forecast(name_or_id)
+        return api_response(data=forecast, status_code=200)
+    except ValueError as exc:
+        return api_error(message=str(exc), code="NOT_FOUND", status_code=404)
+    except Exception as exc:
+        return api_error(message=f"Forecast generation failed: {exc}", code="SERVER_ERROR", status_code=500)
 
 
 @api_bp.route("/trading/portfolios/<name_or_id>", methods=["DELETE"])
@@ -204,6 +251,23 @@ def list_paper_trades():
         data=[t.to_dict() for t in trades],
         meta={"count": len(trades), "total_count": total_count, "page": page, "total_pages": total_pages},
     )
+
+
+@api_bp.route("/trading/portfolios/<name_or_id>/deposit", methods=["POST"])
+def deposit_portfolio_cash(name_or_id: str):
+    """Deposit money into portfolio cash balance."""
+    payload = request.get_json(silent=True) or {}
+    service = TradingPipelineService()
+    try:
+        amount = float(payload.get("amount", 0.0))
+        if amount <= 0:
+            return api_error(message="Deposit amount must be positive.", code="INVALID_INPUT", status_code=400)
+        portfolio = service.deposit_cash(name_or_id, amount)
+        return api_response(data=portfolio.to_dict(), status_code=200)
+    except ValueError as exc:
+        return api_error(message=str(exc), code="NOT_FOUND", status_code=404)
+    except Exception as exc:
+        return api_error(message=f"Deposit failed: {exc}", code="SERVER_ERROR", status_code=500)
 
 
 @api_bp.route("/trading/risk-events", methods=["GET"])

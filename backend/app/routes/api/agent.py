@@ -34,6 +34,22 @@ def get_agent_metrics():
     return api_response(data=metrics_info, status_code=200)
 
 
+@api_bp.route("/agent/training-curve", methods=["GET"])
+def get_agent_training_curve():
+    """Return the evaluation reward and return curves across training timesteps."""
+    symbol = request.args.get("symbol")
+    agent_service = AgentService()
+    curve_data = agent_service.get_training_curve(symbol=symbol)
+    if not curve_data:
+        return api_response(
+            data=None,
+            meta={"message": "No training curve data available."},
+            status_code=200,
+        )
+
+    return api_response(data=curve_data, status_code=200)
+
+
 @api_bp.route("/agent/decisions", methods=["POST"])
 def get_agent_decision():
     """Provide a deterministic inference decision from a trained PPO policy model.

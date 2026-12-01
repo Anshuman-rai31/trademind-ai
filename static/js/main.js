@@ -2117,8 +2117,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
         async function fetchSignalHistory() {
             try {
-                const res = await fetch("/api/v1/signals/history?page=1&page_size=12");
-                const json = await res.json();
+                let res = await fetch("/api/v1/signals/history?page=1&page_size=12&interval=1d");
+                let json = await res.json();
+                if (!json.success || !json.data || json.data.length === 0) {
+                    res = await fetch("/api/v1/signals/history?page=1&page_size=12");
+                    json = await res.json();
+                }
                 if (!json.success || !json.data) return;
 
                 const signals = json.data;
@@ -2370,6 +2374,239 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // -------------------------------------------------------------------------
+    // Yahoo Finance Live Real-Time Stock Watchlist & Ticker
+    // -------------------------------------------------------------------------
+    function initYahooFinanceRealtime() {
+        const grid = document.getElementById("yf-stocks-grid");
+        const marqueeTrack = document.getElementById("yf-marquee-track");
+        const refreshBtn = document.getElementById("btn-yf-refresh");
+        const refreshIcon = document.getElementById("yf-refresh-icon");
+        const intervalSelect = document.getElementById("yf-refresh-interval");
+        const addBtn = document.getElementById("btn-yf-add-symbol");
+        const addInput = document.getElementById("yf-add-symbol-input");
+        const trackedCount = document.getElementById("yf-tracked-count");
+        const lastUpdated = document.getElementById("yf-last-updated-time");
+        const statusBadge = document.getElementById("yf-live-status-badge");
+
+        if (!grid) return;
+
+        let watchedSymbols = [
+            "RELIANCE.NS",
+            "TCS.NS",
+            "INFY.NS",
+            "ICICIBANK.NS",
+            "SBIN.NS",
+            "HDFCBANK.NS",
+            "BHARTIARTL.NS",
+        ];
+
+        let previousPrices = {};
+        let refreshTimer = null;
+        let isFetching = false;
+
+        async function fetchLiveQuotes(force = false) {
+            if (isFetching) return;
+            isFetching = true;
+            if (refreshIcon) refreshIcon.style.animation = "spin 1s linear infinite";
+
+            try {
+                const symParam = watchedSymbols.join(",");
+                const url = `/api/v1/realtime/live-quotes?symbols=${encodeURIComponent(symParam)}${force ? "&refresh=true" : ""}`;
+                const res = await fetch(url);
+                const json = await res.json();
+
+                if (json.success && json.data && json.data.quotes) {
+                    const quotes = json.data.quotes;
+                    renderStockCards(quotes);
+                    renderMarquee(quotes);
+
+                    if (trackedCount) {
+                        trackedCount.textContent = `${Object.keys(quotes).length} Equities Monitored`;
+                    }
+                    if (lastUpdated) {
+                        const d = new Date();
+                        lastUpdated.textContent = d.toLocaleTimeString();
+                    }
+                    if (statusBadge) {
+                        statusBadge.innerHTML = `<span class="badge-dot-pulse"></span> Yahoo Finance Live`;
+                        statusBadge.className = "badge badge-emerald";
+                    }
+                }
+            } catch (err) {
+                console.error("Error fetching Yahoo Finance live quotes:", err);
+                if (statusBadge) {
+                    statusBadge.innerHTML = `<span style="color:var(--accent-amber);">⚠️</span> Reconnecting`;
+                }
+            } finally {
+                isFetching = false;
+                if (refreshIcon) refreshIcon.style.animation = "";
+            }
+        }
+
+        function renderStockCards(quotes) {
+            const symList = Object.keys(quotes);
+            if (symList.length === 0) {
+                grid.innerHTML = `<div class="yf-loading-card">No stock quotes returned. Try adding a symbol.</div>`;
+                return;
+            }
+
+            grid.innerHTML = symList.map(sym => {
+                const q = quotes[sym];
+                const price = q.price !== null && q.price !== undefined ? q.price : 0;
+                const prevPrice = previousPrices[sym];
+                let flashClass = "";
+                if (prevPrice !== undefined && prevPrice !== null) {
+                    if (price > prevPrice) flashClass = "price-flash-up";
+                    else if (price < prevPrice) flashClass = "price-flash-down";
+                }
+                previousPrices[sym] = price;
+
+                const isUp = (q.change || 0) >= 0;
+                const chgSign = isUp ? "+" : "";
+                const chgClass = isUp ? "up" : "down";
+                const chgArrow = isUp ? "▲" : "▼";
+                const chgStr = `${chgArrow} ${chgSign}${Number(q.change || 0).toFixed(2)} (${chgSign}${Number(q.change_percent || 0).toFixed(2)}%)`;
+
+                const priceFormatted = formatCurrencyINR(price);
+                const low = q.day_low ? Number(q.day_low) : null;
+                const high = q.day_high ? Number(q.day_high) : null;
+
+                let rangePercent = 50;
+                if (low && high && high > low) {
+                    rangePercent = Math.min(100, Math.max(0, ((price - low) / (high - low)) * 100));
+                }
+
+                const volFormatted = q.volume ? (q.volume > 1000000 ? (q.volume / 1000000).toFixed(2) + "M" : (q.volume / 1000).toFixed(1) + "K") : "--";
+
+                return `
+                    <div class="yf-stock-card ${flashClass}" data-symbol="${sym}">
+                        <div class="yf-card-top">
+                            <div>
+                                <div class="yf-sym-title">
+                                    <span>${sym}</span>
+                                </div>
+                                <div class="yf-comp-name" title="${q.name || sym}">${q.name || sym}</div>
+                            </div>
+                            <span class="yf-exchange-badge">${q.exchange || "NSE"}</span>
+                        </div>
+
+                        <div class="yf-card-middle">
+                            <div class="yf-price-row">
+                                <span class="yf-main-price">${priceFormatted}</span>
+                                <span class="yf-chg-pill ${chgClass}">${chgStr}</span>
+                            </div>
+
+                            ${low && high ? `
+                            <div class="yf-range-wrapper">
+                                <div class="yf-range-labels">
+                                    <span>L: ₹${low.toLocaleString()}</span>
+                                    <span>H: ₹${high.toLocaleString()}</span>
+                                </div>
+                                <div class="yf-range-track">
+                                    <div class="yf-range-fill" style="width: ${rangePercent}%;"></div>
+                                </div>
+                            </div>
+                            ` : ""}
+                        </div>
+
+                        <div class="yf-card-bottom">
+                            <span class="yf-meta-stat">Vol: <strong>${volFormatted}</strong></span>
+                            <button class="btn-yf-chart-link" type="button" onclick="loadStockIntoChart('${sym}')">
+                                📈 View Chart
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function renderMarquee(quotes) {
+            if (!marqueeTrack) return;
+            const items = Object.keys(quotes).map(sym => {
+                const q = quotes[sym];
+                const isUp = (q.change || 0) >= 0;
+                const chgClass = isUp ? "up" : "down";
+                const chgSign = isUp ? "+" : "";
+                return `
+                    <span class="yf-marquee-item" onclick="loadStockIntoChart('${sym}')" style="cursor:pointer;">
+                        <span class="yf-marquee-sym">${sym}</span>
+                        <span class="yf-marquee-price">${formatCurrencyINR(q.price)}</span>
+                        <span class="yf-marquee-chg ${chgClass}">${chgSign}${Number(q.change_percent || 0).toFixed(2)}%</span>
+                        <span style="opacity:0.25; margin: 0 0.5rem;">|</span>
+                    </span>
+                `;
+            }).join("");
+
+            // Repeat twice for seamless infinite scroll
+            marqueeTrack.innerHTML = items + items;
+        }
+
+        function resetTimer() {
+            if (refreshTimer) clearInterval(refreshTimer);
+            const val = parseInt(intervalSelect ? intervalSelect.value : "10000", 10);
+            if (val > 0) {
+                refreshTimer = setInterval(() => fetchLiveQuotes(false), val);
+            }
+        }
+
+        if (refreshBtn) {
+            refreshBtn.addEventListener("click", () => {
+                fetchLiveQuotes(true);
+            });
+        }
+
+        if (intervalSelect) {
+            intervalSelect.addEventListener("change", () => {
+                resetTimer();
+            });
+        }
+
+        if (addBtn && addInput) {
+            const handleAdd = () => {
+                let val = addInput.value.trim().toUpperCase();
+                if (!val) return;
+                if (!val.includes(".") && !val.endsWith(".NS")) {
+                    val = val + ".NS";
+                }
+                if (!watchedSymbols.includes(val)) {
+                    watchedSymbols.push(val);
+                    addInput.value = "";
+                    fetchLiveQuotes(true);
+                }
+            };
+            addBtn.addEventListener("click", handleAdd);
+            addInput.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") handleAdd();
+            });
+        }
+
+        // Global helper to load symbol into chart
+        window.loadStockIntoChart = function(sym) {
+            const select = document.getElementById("live-symbol-select");
+            if (select) {
+                let opt = Array.from(select.options).find(o => o.value === sym);
+                if (!opt) {
+                    opt = document.createElement("option");
+                    opt.value = sym;
+                    opt.textContent = `${sym}`;
+                    select.appendChild(opt);
+                }
+                select.value = sym;
+                select.dispatchEvent(new Event("change"));
+
+                const section = document.getElementById("live-market-section");
+                if (section) {
+                    section.scrollIntoView({ behavior: "smooth", block: "start" });
+                }
+            }
+        };
+
+        // Initial fetch
+        fetchLiveQuotes(true);
+        resetTimer();
+    }
+
+    // -------------------------------------------------------------------------
     // Initial Load Probe
     // -------------------------------------------------------------------------
     fetchHealthStatus();
@@ -2381,6 +2618,7 @@ document.addEventListener("DOMContentLoaded", () => {
     initMarketChart();
     initLiveMarketDashboard();
     initRLSignalsDashboard();
+    initYahooFinanceRealtime();
 });
 
 

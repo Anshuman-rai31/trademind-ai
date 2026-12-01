@@ -59,6 +59,83 @@
         </div>
     </div>
 
+    <!-- Real-Time Stock Watchlist & Market Ticker (Yahoo Finance Live Feed) -->
+    <section class="realtime-yahoo-section" id="realtime-yahoo-section">
+        <div class="card glass-card yf-realtime-card" id="yf-realtime-card">
+            <div class="card-header yf-card-header">
+                <div class="card-title-group">
+                    <div class="card-icon-badge icon-emerald">
+                        <span class="badge-dot-pulse"></span>
+                        ⚡
+                    </div>
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+                            <h2 class="card-title">Real-Time Stock Watchlist &amp; Live Market Prices</h2>
+                            <span class="badge badge-emerald" id="yf-live-status-badge">
+                                <span class="badge-dot-pulse"></span> Yahoo Finance Live
+                            </span>
+                        </div>
+                        <span class="section-desc">Live streaming quotes directly from National Stock Exchange of India (NSE) with real-time price change, day range &amp; volume.</span>
+                    </div>
+                </div>
+                
+                <div class="header-action-group yf-actions">
+                    <!-- Quick Add Symbol -->
+                    <div class="yf-add-symbol-wrapper">
+                        <input type="text" id="yf-add-symbol-input" class="form-input form-input-sm" placeholder="Add NSE Symbol (e.g. ITC, TATAMOTORS)..." autocomplete="off" style="max-width: 190px; text-transform: uppercase;">
+                        <button class="btn btn-secondary btn-sm" id="btn-yf-add-symbol" type="button" title="Add Stock to Live Watchlist">
+                            <span>➕</span> Add
+                        </button>
+                    </div>
+
+                    <!-- Auto-refresh interval dropdown -->
+                    <div class="yf-refresh-group">
+                        <span class="yf-refresh-label">Refresh:</span>
+                        <select id="yf-refresh-interval" class="control-select control-select-sm">
+                            <option value="5000">Every 5s</option>
+                            <option value="10000" selected>Every 10s</option>
+                            <option value="30000">Every 30s</option>
+                            <option value="0">Manual Only</option>
+                        </select>
+                        <button class="btn btn-primary btn-sm" id="btn-yf-refresh" type="button" title="Fetch Latest Real-Time Quotes">
+                            <span id="yf-refresh-icon">🔄</span> Refresh
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-body">
+                <!-- Live Ticker Marquee Strip -->
+                <div class="yf-ticker-marquee" id="yf-ticker-marquee">
+                    <div class="yf-marquee-track" id="yf-marquee-track">
+                        <span class="yf-marquee-item">Loading real-time NSE stock prices...</span>
+                    </div>
+                </div>
+
+                <!-- Live Stock Cards Grid -->
+                <div class="yf-stocks-grid" id="yf-stocks-grid">
+                    <div class="yf-loading-card">
+                        <span class="loading-spinner"></span>
+                        <span>Streaming live quotes from Yahoo Finance...</span>
+                    </div>
+                </div>
+
+                <!-- Last updated status bar -->
+                <div class="yf-status-bar">
+                    <div class="yf-status-left">
+                        <span class="yf-status-dot"></span>
+                        <span id="yf-feed-status-text">Connected to Yahoo Finance Live Feed</span>
+                        <span class="yf-status-sep">&bull;</span>
+                        <span id="yf-tracked-count">Loading equities...</span>
+                    </div>
+                    <div class="yf-status-right">
+                        <span>Last Updated: <strong id="yf-last-updated-time">--</strong></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <!-- System Diagnostics & Health Status Widget -->
     <section class="diagnostics-section" id="diagnostics-section">
         <div class="card glass-card diagnostics-card" id="health-card">

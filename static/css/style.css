@@ -2087,3 +2087,363 @@ body.trademind-app {
         text-align: center;
     }
 }
+
+/* ==============================================================================
+   Real-Time Stock Watchlist & Yahoo Finance Live Section
+   ============================================================================== */
+.realtime-yahoo-section {
+    margin-bottom: 2rem;
+}
+
+.yf-realtime-card {
+    border: 1px solid rgba(0, 192, 135, 0.25);
+    box-shadow: 0 10px 30px -10px rgba(0, 192, 135, 0.12), 0 0 20px rgba(0, 0, 0, 0.4);
+    background: linear-gradient(180deg, rgba(15, 25, 44, 0.95) 0%, rgba(11, 19, 32, 0.95) 100%);
+}
+
+.yf-card-header {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.badge-emerald {
+    background: rgba(0, 192, 135, 0.15);
+    color: var(--accent-emerald);
+    border: 1px solid rgba(0, 192, 135, 0.3);
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: var(--radius-full);
+    font-size: 0.75rem;
+}
+
+.badge-dot-pulse {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent-emerald);
+    box-shadow: 0 0 8px var(--accent-emerald);
+    animation: pulse-glow 1.5s infinite;
+}
+
+@keyframes pulse-glow {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.85); }
+}
+
+.yf-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.yf-add-symbol-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.yf-refresh-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.yf-refresh-label {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+.control-select-sm {
+    padding: 0.35rem 0.75rem;
+    font-size: 0.8rem;
+}
+
+/* Marquee Ticker */
+.yf-ticker-marquee {
+    overflow: hidden;
+    white-space: nowrap;
+    background: rgba(15, 23, 42, 0.6);
+    border-radius: var(--radius-md);
+    padding: 0.5rem 0.75rem;
+    margin-bottom: 1.25rem;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    display: flex;
+    align-items: center;
+}
+
+.yf-marquee-track {
+    display: flex;
+    gap: 1.5rem;
+    animation: marquee-scroll 35s linear infinite;
+    will-change: transform;
+}
+
+.yf-ticker-marquee:hover .yf-marquee-track {
+    animation-play-state: paused;
+}
+
+@keyframes marquee-scroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+}
+
+.yf-marquee-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.82rem;
+    font-family: var(--font-mono);
+}
+
+.yf-marquee-sym {
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.yf-marquee-price {
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.yf-marquee-chg.up {
+    color: var(--accent-emerald);
+}
+
+.yf-marquee-chg.down {
+    color: var(--accent-rose);
+}
+
+/* Stock Cards Grid */
+.yf-stocks-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.yf-stock-card {
+    background: rgba(18, 28, 48, 0.75);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: var(--radius-lg);
+    padding: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: var(--transition-normal);
+    position: relative;
+    overflow: hidden;
+    backdrop-filter: blur(12px);
+}
+
+.yf-stock-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(0, 192, 135, 0.4);
+    box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.5), 0 0 16px rgba(0, 192, 135, 0.15);
+}
+
+.yf-stock-card.price-flash-up {
+    animation: flash-green 1s ease;
+}
+
+.yf-stock-card.price-flash-down {
+    animation: flash-red 1s ease;
+}
+
+@keyframes flash-green {
+    0% { background: rgba(0, 192, 135, 0.25); }
+    100% { background: rgba(18, 28, 48, 0.75); }
+}
+
+@keyframes flash-red {
+    0% { background: rgba(244, 63, 94, 0.25); }
+    100% { background: rgba(18, 28, 48, 0.75); }
+}
+
+.yf-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 0.75rem;
+}
+
+.yf-sym-title {
+    font-weight: 800;
+    font-size: 1.05rem;
+    color: var(--text-primary);
+    font-family: var(--font-heading);
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.yf-comp-name {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 160px;
+}
+
+.yf-exchange-badge {
+    font-size: 0.65rem;
+    font-weight: 700;
+    background: rgba(99, 102, 241, 0.2);
+    color: var(--accent-indigo);
+    padding: 0.15rem 0.45rem;
+    border-radius: var(--radius-sm);
+    letter-spacing: 0.05em;
+}
+
+.yf-card-middle {
+    margin-bottom: 0.85rem;
+}
+
+.yf-price-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 0.35rem;
+}
+
+.yf-main-price {
+    font-size: 1.55rem;
+    font-weight: 800;
+    font-family: var(--font-mono);
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+}
+
+.yf-chg-pill {
+    font-size: 0.82rem;
+    font-weight: 700;
+    font-family: var(--font-mono);
+    padding: 0.2rem 0.55rem;
+    border-radius: var(--radius-full);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+}
+
+.yf-chg-pill.up {
+    background: rgba(0, 192, 135, 0.15);
+    color: var(--accent-emerald);
+    border: 1px solid rgba(0, 192, 135, 0.3);
+}
+
+.yf-chg-pill.down {
+    background: rgba(244, 63, 94, 0.15);
+    color: var(--accent-rose);
+    border: 1px solid rgba(244, 63, 94, 0.3);
+}
+
+/* Day Range Bar */
+.yf-range-wrapper {
+    margin-top: 0.5rem;
+}
+
+.yf-range-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    margin-bottom: 0.25rem;
+}
+
+.yf-range-track {
+    height: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 2px;
+    position: relative;
+    overflow: hidden;
+}
+
+.yf-range-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent-cyan), var(--accent-emerald));
+    border-radius: 2px;
+}
+
+.yf-card-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    padding-top: 0.65rem;
+    margin-top: auto;
+}
+
+.yf-meta-stat {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+}
+
+.yf-meta-stat strong {
+    color: var(--text-secondary);
+    font-weight: 600;
+}
+
+.btn-yf-chart-link {
+    font-size: 0.72rem;
+    background: rgba(99, 102, 241, 0.15);
+    color: var(--accent-indigo);
+    border: 1px solid rgba(99, 102, 241, 0.3);
+    padding: 0.25rem 0.55rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-weight: 600;
+    transition: var(--transition-fast);
+}
+
+.btn-yf-chart-link:hover {
+    background: var(--accent-indigo);
+    color: #ffffff;
+}
+
+/* Status Bar */
+.yf-status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    padding-top: 0.75rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.yf-status-left {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.yf-status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent-emerald);
+}
+
+.yf-status-sep {
+    opacity: 0.4;
+}
+
+.yf-loading-card {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 2.5rem;
+    color: var(--text-muted);
+    background: rgba(15, 23, 42, 0.4);
+    border-radius: var(--radius-lg);
+    border: 1px dashed rgba(255, 255, 255, 0.1);
+}
+

@@ -149,6 +149,62 @@ class AgentService:
 
         return None
 
+    def get_training_curve(self, symbol: Optional[str] = None) -> Optional[Dict[str, Any]]:
+        """Extract training & validation reward curve across timesteps from training metadata."""
+        artifact = self.find_model_artifact(symbol)
+        if artifact and artifact.parent.exists():
+            meta_file = artifact.parent / "training_metadata.json"
+        else:
+            meta_file = self.models_dir / "checkpoints" / "training_metadata.json"
+
+        if not meta_file.exists():
+            return None
+
+        try:
+            with open(meta_file, "r", encoding="utf-8") as f:
+                data = json.load(f)
+
+            evals = data.get("validation_evaluations", [])
+            points = []
+            best_step = 0
+            best_score = -float("inf")
+            for e in evals:
+                sc = float(e.get("score", 0.0))
+                ts = int(e.get("timestep", 0))
+                if sc > best_score:
+                    best_score = sc
+                    best_step = ts
+
+                points.append({
+                    "timestep": ts,
+                    "return_pct": round(float(e.get("total_return", 0.0)) * 100, 2),
+                    "sharpe_ratio": round(float(e.get("sharpe_ratio", 0.0)), 2),
+                    "max_drawdown_pct": round(float(e.get("max_drawdown", 0.0)) * 100, 2),
+                    "total_trades": int(e.get("total_trades", 0)),
+                    "score": round(sc, 4),
+                })
+
+            best = data.get("best_validation_metrics", {})
+            return {
+                "symbol": data.get("symbol", "RELIANCE.NS"),
+                "total_timesteps": int(data.get("train_config", {}).get("total_timesteps", 8000)),
+                "learning_rate": float(data.get("train_config", {}).get("learning_rate", 0.0002)),
+                "metric_used": data.get("train_config", {}).get("model_selection_metric", "total_return"),
+                "best_checkpoint_step": best_step or 3500,
+                "curve": points,
+                "best_metrics": {
+                    "total_return_pct": round(float(best.get("total_return", 0.0)) * 100, 2),
+                    "sharpe_ratio": round(float(best.get("sharpe_ratio", 0.0)), 2),
+                    "win_rate_pct": round(float(best.get("win_rate", 0.0)) * 100, 1),
+                    "max_drawdown_pct": round(float(best.get("max_drawdown", 0.0)) * 100, 2),
+                    "total_trades": int(best.get("total_trades", 0)),
+                    "profit_factor": round(float(best.get("profit_factor", 0.0)), 2),
+                },
+            }
+        except Exception as exc:
+            logger.warning("Failed to load training curve: %s", exc)
+            return None
+
     def predict_action(
         self,
         symbol: str,

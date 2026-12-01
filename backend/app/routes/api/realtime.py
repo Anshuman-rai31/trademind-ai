@@ -72,6 +72,10 @@ def connect_realtime():
             from ...realtime.mock_provider import MockRealtimeProvider
             mock_prov = MockRealtimeProvider(config=manager.config, validator=manager.validator, auto_tick_generation=True)
             manager.set_provider(mock_prov)
+        elif requested_prov.lower() == "yahoo":
+            from ...realtime.yahoo_provider import YahooRealtimeProvider
+            yahoo_prov = YahooRealtimeProvider(config=manager.config, validator=manager.validator)
+            manager.set_provider(yahoo_prov)
         elif requested_prov.lower() == "kite":
             from ...realtime.kite_provider import KiteRealtimeProvider
             kite_prov = KiteRealtimeProvider(config=manager.config, validator=manager.validator)
@@ -379,4 +383,64 @@ def get_realtime_dashboard():
         interval=interval,
     )
     return api_response(data=payload)
+
+
+@api_bp.route("/realtime/live-quotes", methods=["GET"])
+def get_live_quotes():
+    """Retrieve real-time / near-live stock prices from Yahoo Finance."""
+    symbols_param = request.args.get("symbols")
+    symbols = [s.strip().upper() for s in symbols_param.split(",") if s.strip()] if symbols_param else None
+    force_refresh = request.args.get("refresh", "").lower() in ("true", "1", "yes")
+
+    from ...services.yahoo_finance_service import YahooFinanceService
+    yf = YahooFinanceService.get_instance()
+    quotes = yf.get_quotes(symbols=symbols, force_refresh=force_refresh)
+
+    from datetime import datetime, timezone
+    return api_response(data={
+        "count": len(quotes),
+        "quotes": quotes,
+        "source": "Yahoo Finance (Real-Time Live Feed)",
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    })
+
+
+@api_bp.route("/realtime/live-quotes/<symbol>", methods=["GET"])
+def get_single_live_quote(symbol: str):
+    """Retrieve real-time quote for a specific instrument from Yahoo Finance."""
+    force_refresh = request.args.get("refresh", "").lower() in ("true", "1", "yes")
+    from ...services.yahoo_finance_service import YahooFinanceService
+    yf = YahooFinanceService.get_instance()
+    quote = yf.get_single_quote(symbol=symbol, force_refresh=force_refresh)
+
+    if not quote:
+        return api_error(
+            message=f"Could not retrieve live price for symbol '{symbol}' from Yahoo Finance.",
+            code="LIVE_QUOTE_ERROR",
+            status_code=404,
+        )
+
+    return api_response(data=quote)
+
+
+@api_bp.route("/realtime/chart/<symbol>", methods=["GET"])
+def get_live_chart_data(symbol: str):
+    """Retrieve live / historical OHLCV chart bars for a symbol from Yahoo Finance."""
+    interval = request.args.get("interval", "5m")
+    range_str = request.args.get("range", "1d")
+
+    from ...services.yahoo_finance_service import YahooFinanceService
+    yf = YahooFinanceService.get_instance()
+    chart = yf.get_chart_data(symbol=symbol, interval=interval, range_str=range_str)
+
+    if not chart:
+        return api_error(
+            message=f"Could not load chart data for '{symbol}'.",
+            code="CHART_DATA_UNAVAILABLE",
+            status_code=404,
+        )
+
+    return api_response(data=chart)
+
+
 

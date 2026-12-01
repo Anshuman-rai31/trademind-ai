@@ -137,6 +137,7 @@ class RealtimeSignalService:
             symbol=candle.symbol,
             candle=candle_dict,
             interval=candle.interval,
+            persist_mismatch=False,
         )
 
     def process_completed_candle(
@@ -146,6 +147,7 @@ class RealtimeSignalService:
         interval: str = "5m",
         portfolio_id: Optional[int] = None,
         data_freshness: str = "FRESH",
+        persist_mismatch: bool = True,
     ) -> Dict[str, Any]:
         """Process a completed candle to evaluate PPO model policy and generate signal."""
         from flask import has_app_context
@@ -161,6 +163,7 @@ class RealtimeSignalService:
                         interval=interval,
                         portfolio_id=portfolio_id,
                         data_freshness=data_freshness,
+                        persist_mismatch=persist_mismatch,
                     )
         return self._process_completed_candle_impl(
             symbol=symbol,
@@ -168,6 +171,7 @@ class RealtimeSignalService:
             interval=interval,
             portfolio_id=portfolio_id,
             data_freshness=data_freshness,
+            persist_mismatch=persist_mismatch,
         )
 
     def _process_completed_candle_impl(
@@ -177,6 +181,7 @@ class RealtimeSignalService:
         interval: str = "5m",
         portfolio_id: Optional[int] = None,
         data_freshness: str = "FRESH",
+        persist_mismatch: bool = True,
     ) -> Dict[str, Any]:
         """Internal implementation of candle processing and signal evaluation."""
         try:
@@ -289,7 +294,7 @@ class RealtimeSignalService:
                 features_json=safe_json_dumps(obs_result.get("features")),
                 risk_evaluation_json=safe_json_dumps({"status": "WITHHELD", "reason": "Timeframe mismatch"}),
             )
-            return self._persist_and_dispatch(signal_record, key)
+            return self._persist_and_dispatch(signal_record, key, persist=persist_mismatch)
 
         # 7. Check Feature Calculation Readiness (Warmup or NaNs)
         if not obs_result.get("ready", False):
@@ -650,15 +655,19 @@ class RealtimeSignalService:
         self,
         signal_record: RLTradingSignal,
         key: Tuple[str, str, str],
+        persist: bool = True,
     ) -> Dict[str, Any]:
         """Save signal record to SQLite and notify registered listeners."""
-        try:
-            db.session.add(signal_record)
-            db.session.commit()
+        if persist:
+            try:
+                db.session.add(signal_record)
+                db.session.commit()
+                self._mark_key_processed(key)
+            except Exception as exc:
+                db.session.rollback()
+                logger.error("Failed to persist RLTradingSignal: %s", exc)
+        else:
             self._mark_key_processed(key)
-        except Exception as exc:
-            db.session.rollback()
-            logger.error("Failed to persist RLTradingSignal: %s", exc)
 
         res_dict = signal_record.to_dict()
 
@@ -709,16 +718,53 @@ class RealtimeSignalService:
     # Query API Methods
     # =========================================================================
 
+    def _auto_evaluate_daily(self, sym: str) -> None:
+        """Automatically evaluate the latest historical daily bar if no valid daily signal exists."""
+        try:
+            hist = self.data_service.get_historical_bars(sym, limit=1)
+            if hist and hist[0]:
+                bar = hist[0][0]
+                candle_input = {
+                    "symbol": sym,
+                    "interval": "1d",
+                    "start_time": str(bar.get("timestamp")),
+                    "end_time": str(bar.get("timestamp")),
+                    "open": float(bar.get("open", 0.0)),
+                    "high": float(bar.get("high", 0.0)),
+                    "low": float(bar.get("low", 0.0)),
+                    "close": float(bar.get("close", 0.0)),
+                    "volume": int(bar.get("volume", 0)),
+                    "is_complete": True,
+                }
+                self.process_completed_candle(sym, candle_input, interval="1d")
+        except Exception as exc:
+            logger.debug("[%s] Auto-evaluation on daily bar failed: %s", sym, exc)
+
     def get_latest_signals(self, symbol: Optional[str] = None) -> Dict[str, Any]:
-        """Retrieve the latest signal per symbol, or for a single symbol."""
+        """Retrieve the latest policy signal per symbol, or for a single symbol."""
         if symbol:
             try:
                 clean_sym = validate_symbol(symbol)
                 latest = (
                     RLTradingSignal.query.filter_by(symbol=clean_sym)
+                    .filter(RLTradingSignal.status != "TIMEFRAME_MISMATCH")
                     .order_by(RLTradingSignal.id.desc())
                     .first()
                 )
+                if not latest:
+                    self._auto_evaluate_daily(clean_sym)
+                    latest = (
+                        RLTradingSignal.query.filter_by(symbol=clean_sym)
+                        .filter(RLTradingSignal.status != "TIMEFRAME_MISMATCH")
+                        .order_by(RLTradingSignal.id.desc())
+                        .first()
+                    )
+                if not latest:
+                    latest = (
+                        RLTradingSignal.query.filter_by(symbol=clean_sym)
+                        .order_by(RLTradingSignal.id.desc())
+                        .first()
+                    )
                 return {clean_sym: latest.to_dict() if latest else None}
             except Exception:
                 return {}
@@ -727,35 +773,24 @@ class RealtimeSignalService:
         for sym in SUPPORTED_NSE_SYMBOLS:
             latest = (
                 RLTradingSignal.query.filter_by(symbol=sym)
+                .filter(RLTradingSignal.status != "TIMEFRAME_MISMATCH")
                 .order_by(RLTradingSignal.id.desc())
                 .first()
             )
             if not latest:
-                # Automatically evaluate latest historical daily bar if no signal exists yet
-                try:
-                    hist = self.data_service.get_historical_bars(sym, limit=1)
-                    if hist and hist[0]:
-                        bar = hist[0][0]
-                        candle_input = {
-                            "symbol": sym,
-                            "interval": "1d",
-                            "start_time": str(bar.get("timestamp")),
-                            "end_time": str(bar.get("timestamp")),
-                            "open": float(bar.get("open", 0.0)),
-                            "high": float(bar.get("high", 0.0)),
-                            "low": float(bar.get("low", 0.0)),
-                            "close": float(bar.get("close", 0.0)),
-                            "volume": int(bar.get("volume", 0)),
-                            "is_complete": True,
-                        }
-                        self.process_completed_candle(sym, candle_input, interval="1d")
-                        latest = (
-                            RLTradingSignal.query.filter_by(symbol=sym)
-                            .order_by(RLTradingSignal.id.desc())
-                            .first()
-                        )
-                except Exception as exc:
-                    logger.debug("[%s] Auto-evaluation on first observation: %s", sym, exc)
+                self._auto_evaluate_daily(sym)
+                latest = (
+                    RLTradingSignal.query.filter_by(symbol=sym)
+                    .filter(RLTradingSignal.status != "TIMEFRAME_MISMATCH")
+                    .order_by(RLTradingSignal.id.desc())
+                    .first()
+                )
+            if not latest:
+                latest = (
+                    RLTradingSignal.query.filter_by(symbol=sym)
+                    .order_by(RLTradingSignal.id.desc())
+                    .first()
+                )
 
             results[sym] = latest.to_dict() if latest else None
         return results

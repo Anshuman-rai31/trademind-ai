@@ -10,6 +10,7 @@ from .ingestion import LiveMarketDataIngestionService
 from .kite_provider import KiteRealtimeProvider
 from .manager import RealtimeMarketDataManager
 from .mock_provider import MockRealtimeProvider
+from .yahoo_provider import YahooRealtimeProvider
 from .models import (
     ConnectionStatus,
     ConnectionTelemetry,
