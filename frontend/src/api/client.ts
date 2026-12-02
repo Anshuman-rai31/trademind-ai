@@ -1,0 +1,86 @@
+import { auth } from '../firebase';
+
+export class ApiClientError extends Error {
+  status: number;
+  code: string;
+  details?: unknown;
+
+  constructor(message: string, status: number, code = 'API_ERROR', details?: unknown) {
+    super(message);
+    this.name = 'ApiClientError';
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+export async function getFreshIdToken(forceRefresh = false): Promise<string | null> {
+  const user = auth?.currentUser;
+  if (!user) return null;
+  try {
+    return await user.getIdToken(forceRefresh);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Centralized authenticated fetch wrapper.
+ * Automatically attaches `Authorization: Bearer <Firebase ID token>` when signed in
+ * and retries once with a forced token refresh if the backend responds with 401.
+ */
+export async function apiFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  const buildHeaders = (token: string | null): Headers => {
+    const headers = new Headers(init.headers);
+    if (token && !headers.has('Authorization')) {
+      headers.set('Authorization', `Bearer ${token}`);
+    }
+    if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json');
+    }
+    return headers;
+  };
+
+  const token = await getFreshIdToken(false);
+  let response = await fetch(input, {
+    ...init,
+    headers: buildHeaders(token),
+  });
+
+  if (response.status === 401 && auth?.currentUser) {
+    const refreshedToken = await getFreshIdToken(true);
+    if (refreshedToken) {
+      response = await fetch(input, {
+        ...init,
+        headers: buildHeaders(refreshedToken),
+      });
+    }
+  }
+
+  return response;
+}
+
+export async function apiJson<T = unknown>(
+  input: RequestInfo | URL,
+  init: RequestInit = {}
+): Promise<T> {
+  const response = await apiFetch(input, init);
+  let payload: any = null;
+  try {
+    payload = await response.json();
+  } catch {
+    payload = null;
+  }
+
+  if (!response.ok || (payload && payload.success === false)) {
+    const errObj = payload?.error;
+    throw new ApiClientError(
+      errObj?.message || `Request failed with status ${response.status}`,
+      response.status,
+      errObj?.code || 'REQUEST_FAILED',
+      errObj?.details
+    );
+  }
+
+  return (payload?.data !== undefined ? payload.data : payload) as T;
+}

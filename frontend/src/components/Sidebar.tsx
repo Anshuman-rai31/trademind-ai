@@ -6,11 +6,16 @@ import {
   WalletCards,
   ArrowLeftRight,
   Zap,
+  LogOut,
 } from 'lucide-react';
 import { useTrading } from '../TradingContext';
+import { useAuth } from '../hooks/useAuth';
 
 export const Sidebar: React.FC = () => {
   const { activeTab, setActiveTab, setPageMode } = useTrading();
+  const { user, logout } = useAuth();
+
+  const userInitial = (user?.displayName || user?.email || 'U').trim().charAt(0).toUpperCase();
 
   // 6 Clean, Essential Navigation Pillars:
   const navItems = [
@@ -68,6 +73,34 @@ export const Sidebar: React.FC = () => {
             );
           })}
         </nav>
+      </div>
+
+      {/* User Avatar & Sign Out */}
+      <div className="flex flex-col items-center gap-2.5 w-full">
+        {user && (
+          <div
+            className="w-9 h-9 rounded-2xl bg-white/20 text-white font-bold text-xs flex items-center justify-center border border-white/25 overflow-hidden relative group"
+            title={user.displayName ? `${user.displayName} (${user.email})` : user.email || 'Signed in'}
+          >
+            {user.photoURL ? (
+              <img src={user.photoURL} alt={userInitial} className="w-full h-full object-cover" />
+            ) : (
+              <span>{userInitial}</span>
+            )}
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={() => logout()}
+          title="Sign Out"
+          aria-label="Sign Out"
+          className="w-10 h-10 rounded-2xl flex items-center justify-center text-white/80 hover:text-white hover:bg-rose-500/80 transition-all duration-200 relative group cursor-pointer"
+        >
+          <LogOut className="w-4.5 h-4.5" />
+          <span className="absolute left-13 px-2.5 py-1 bg-black text-white text-[11px] font-medium rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none whitespace-nowrap z-50 transition-opacity shadow-md">
+            Sign Out
+          </span>
+        </button>
       </div>
     </aside>
   );

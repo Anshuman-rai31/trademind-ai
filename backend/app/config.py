@@ -1,12 +1,16 @@
 import os
 from pathlib import Path
 
+from dotenv import load_dotenv
 from sqlalchemy.pool import StaticPool
 
 # Base directory paths
 BACKEND_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = BACKEND_DIR.parent.parent
 INSTANCE_DIR = PROJECT_ROOT / "instance"
+
+# Load local .env if present (never overrides already-set environment variables)
+load_dotenv(PROJECT_ROOT / ".env", override=False)
 
 
 class Config:
@@ -50,6 +54,11 @@ class Config:
     REALTIME_MAX_SUBSCRIPTIONS = int(os.environ.get("REALTIME_MAX_SUBSCRIPTIONS", "50"))
     REALTIME_STALE_TIMEOUT_SECONDS = float(os.environ.get("REALTIME_STALE_TIMEOUT_SECONDS", "15.0"))
     REALTIME_RECONNECT_MAX_RETRIES = int(os.environ.get("REALTIME_RECONNECT_MAX_RETRIES", "5"))
+
+    # Firebase Authentication Configuration (Phase 2)
+    FIREBASE_PROJECT_ID = os.environ.get("FIREBASE_PROJECT_ID", "trademind-7ad93")
+    FIREBASE_CREDENTIALS_PATH = os.environ.get("FIREBASE_CREDENTIALS_PATH")
+    FIREBASE_CHECK_REVOKED = os.environ.get("FIREBASE_CHECK_REVOKED", "true").lower() in ("1", "true", "yes")
 
 
 class DevelopmentConfig(Config):

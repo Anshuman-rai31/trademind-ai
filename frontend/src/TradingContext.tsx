@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { apiFetch } from './api/client';
 import {
   Stock,
   StockBucket,
@@ -158,13 +159,13 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const syncWithBackend = useCallback(async () => {
     try {
       // 1. Probe Health Endpoint
-      const healthRes = await fetch('/api/health');
+      const healthRes = await apiFetch('/api/health');
       if (healthRes.ok) {
         setBackendConnected(true);
       }
 
       // 2. Fetch Assets Universe from /api/v1/assets
-      const assetsRes = await fetch('/api/v1/assets');
+      const assetsRes = await apiFetch('/api/v1/assets');
       if (assetsRes.ok) {
         const assetsPayload = await assetsRes.json();
         const assetList = assetsPayload?.data?.assets || (Array.isArray(assetsPayload?.data) ? assetsPayload.data : []);
@@ -190,7 +191,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       // 3. Fetch Real-time Live Quotes from Yahoo Finance (/api/v1/realtime/live-quotes) with fallback
       let quotesObj: any = null;
       try {
-        const liveRes = await fetch('/api/v1/realtime/live-quotes');
+        const liveRes = await apiFetch('/api/v1/realtime/live-quotes');
         if (liveRes.ok) {
           const livePayload = await liveRes.json();
           quotesObj = livePayload?.data?.quotes;
@@ -200,7 +201,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
 
       if (!quotesObj) {
-        const quotesRes = await fetch('/api/v1/realtime/quotes');
+        const quotesRes = await apiFetch('/api/v1/realtime/quotes');
         if (quotesRes.ok) {
           const quotesPayload = await quotesRes.json();
           quotesObj = quotesPayload?.data?.quotes;
@@ -231,7 +232,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
 
       // 4. Fetch Latest PPO Policy Signals from /api/v1/signals/latest
-      const signalsRes = await fetch('/api/v1/signals/latest');
+      const signalsRes = await apiFetch('/api/v1/signals/latest');
       if (signalsRes.ok) {
         const signalsPayload = await signalsRes.json();
         const rawSignalsData = signalsPayload?.data;
@@ -283,7 +284,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
 
       // 5. Fetch Portfolios from /api/v1/trading/portfolios
-      const portRes = await fetch('/api/v1/trading/portfolios');
+      const portRes = await apiFetch('/api/v1/trading/portfolios');
       if (portRes.ok) {
         const portPayload = await portRes.json();
         const rawPorts = portPayload?.data;
@@ -374,7 +375,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
 
       // 6. Fetch Trades History from /api/v1/trading/trades
-      const tradesRes = await fetch('/api/v1/trading/trades');
+      const tradesRes = await apiFetch('/api/v1/trading/trades');
       if (tradesRes.ok) {
         const tradesPayload = await tradesRes.json();
         const rawTrades = tradesPayload?.data;
@@ -405,7 +406,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
 
       // 7. Fetch Quantitative Risk Status from /api/v1/risk/status
-      const riskRes = await fetch('/api/v1/risk/status');
+      const riskRes = await apiFetch('/api/v1/risk/status');
       if (riskRes.ok) {
         const riskPayload = await riskRes.json();
         const rData = riskPayload?.data;
@@ -422,14 +423,14 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
 
       // 8. Real-time Feed Status & Auto-connect on startup
-      const rtStatusRes = await fetch('/api/v1/realtime/status');
+      const rtStatusRes = await apiFetch('/api/v1/realtime/status');
       if (rtStatusRes.ok) {
         const rtPayload = await rtStatusRes.json();
         const isConn = rtPayload?.data?.status === 'CONNECTED';
         setFeedConnected(isConn);
         if (!isConn && !autoConnectedFeedRef.current) {
           autoConnectedFeedRef.current = true;
-          await fetch('/api/v1/realtime/connect', {
+          await apiFetch('/api/v1/realtime/connect', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ symbols: ['RELIANCE.NS', 'TCS.NS', 'INFY.NS', 'ICICIBANK.NS', 'SBIN.NS'] }),
@@ -439,7 +440,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
 
       // 9. Fetch Recent Policy Signals Audit Feed from /api/v1/signals/history
-      const sigHistoryRes = await fetch('/api/v1/signals/history?page=1&page_size=25');
+      const sigHistoryRes = await apiFetch('/api/v1/signals/history?page=1&page_size=25');
       if (sigHistoryRes.ok) {
         const sigHistPayload = await sigHistoryRes.json();
         const rawHistory = sigHistPayload?.data;
@@ -585,7 +586,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     // Persist to Flask backend
     try {
-      const res = await fetch('/api/v1/trading/portfolios', {
+      const res = await apiFetch('/api/v1/trading/portfolios', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -639,7 +640,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     // Try deleting on backend
     try {
-      const res = await fetch(`/api/v1/trading/portfolios/${encodeURIComponent(targetPort.name || targetPort.id)}`, {
+      const res = await apiFetch(`/api/v1/trading/portfolios/${encodeURIComponent(targetPort.name || targetPort.id)}`, {
         method: 'DELETE',
       });
       const data = await res.json();
@@ -689,7 +690,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }));
 
     try {
-      const res = await fetch('/api/v1/trading/portfolios', {
+      const res = await apiFetch('/api/v1/trading/portfolios', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -731,7 +732,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }));
 
     try {
-      const res = await fetch(`/api/v1/trading/portfolios/${portfolioIdOrName}/bucket`, {
+      const res = await apiFetch(`/api/v1/trading/portfolios/${portfolioIdOrName}/bucket`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -788,7 +789,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const endpoint = nextState
         ? `/api/v1/trading/portfolios/${targetPort?.name || portfolioId}/start`
         : `/api/v1/trading/portfolios/${targetPort?.name || portfolioId}/stop`;
-      await fetch(endpoint, { method: 'POST' });
+      await apiFetch(endpoint, { method: 'POST' });
       syncWithBackend();
     } catch {
       // Local state maintains toggle
@@ -828,7 +829,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     // Call backend step endpoint
     try {
-      await fetch('/api/v1/trading/step', {
+      await apiFetch('/api/v1/trading/step', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -884,7 +885,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     // Try executing signal on backend first
     try {
-      await fetch('/api/v1/trading/execute-signal', {
+      await apiFetch('/api/v1/trading/execute-signal', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -917,7 +918,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     // 1. Call backend rebalance endpoint with chosen mode
     try {
-      const res = await fetch(`/api/v1/trading/portfolios/${encodeURIComponent(targetPort.name || targetPort.id)}/rebalance`, {
+      const res = await apiFetch(`/api/v1/trading/portfolios/${encodeURIComponent(targetPort.name || targetPort.id)}/rebalance`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode }),
@@ -1052,7 +1053,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     takeProfitPct: number = 12.0
   ): Promise<{ success: boolean; message: string; data?: RiskProtectionResult }> => {
     try {
-      const res = await fetch(`/api/v1/trading/portfolios/${encodeURIComponent(portfolioIdOrName)}/risk-check`, {
+      const res = await apiFetch(`/api/v1/trading/portfolios/${encodeURIComponent(portfolioIdOrName)}/risk-check`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ stop_loss_pct: stopLossPct, take_profit_pct: takeProfitPct }),
@@ -1081,7 +1082,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     portfolioIdOrName: string
   ): Promise<{ success: boolean; data?: PortfolioAnalyticsData; message?: string }> => {
     try {
-      const res = await fetch(`/api/v1/trading/portfolios/${encodeURIComponent(portfolioIdOrName)}/analytics`);
+      const res = await apiFetch(`/api/v1/trading/portfolios/${encodeURIComponent(portfolioIdOrName)}/analytics`);
       if (res.ok) {
         const d = await res.json();
         if (d.success && d.data) {
@@ -1107,7 +1108,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     if (targetPortfolioId) {
       try {
-        await fetch(`/api/v1/trading/portfolios/${encodeURIComponent(targetPortfolioId)}/deposit`, {
+        await apiFetch(`/api/v1/trading/portfolios/${encodeURIComponent(targetPortfolioId)}/deposit`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ amount }),
@@ -1151,7 +1152,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setWalletBalance((prev) => prev - amount);
 
     try {
-      await fetch(`/api/v1/trading/portfolios/${encodeURIComponent(targetPortfolioId)}/deposit`, {
+      await apiFetch(`/api/v1/trading/portfolios/${encodeURIComponent(targetPortfolioId)}/deposit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ amount }),
@@ -1229,7 +1230,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const symbol = firstAsset.includes('.') ? firstAsset : `${firstAsset}.NS`;
       const strategyType = (config.strategyType || 'buy_and_hold').toLowerCase();
 
-      const res = await fetch('/api/v1/backtests', {
+      const res = await apiFetch('/api/v1/backtests', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1307,7 +1308,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
   ): Promise<{ success: boolean; message: string; action?: 'BUY' | 'SELL' | 'HOLD'; price?: number }> => {
     try {
       const fullSym = symbol.includes('.NS') ? symbol : `${symbol}.NS`;
-      const res = await fetch(`/api/v1/signals/generate?symbol=${fullSym}&interval=${interval}`, {
+      const res = await apiFetch(`/api/v1/signals/generate?symbol=${fullSym}&interval=${interval}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
       });
@@ -1351,7 +1352,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
 
       try {
-        const res = await fetch(`/api/v1/trading/portfolios/${encodeURIComponent(key)}/forecast`);
+        const res = await apiFetch(`/api/v1/trading/portfolios/${encodeURIComponent(key)}/forecast`);
         const payload = await res.json();
         if (res.ok && payload.success && payload.data) {
           forecastCacheRef.current[key] = {
@@ -1371,10 +1372,10 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const toggleFeedConnect = async () => {
     try {
       if (feedConnected) {
-        await fetch('/api/v1/realtime/disconnect', { method: 'POST' });
+        await apiFetch('/api/v1/realtime/disconnect', { method: 'POST' });
         setFeedConnected(false);
       } else {
-        await fetch('/api/v1/realtime/connect', {
+        await apiFetch('/api/v1/realtime/connect', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ symbols: ['RELIANCE.NS', 'TCS.NS', 'INFY.NS', 'ICICIBANK.NS', 'SBIN.NS'] }),

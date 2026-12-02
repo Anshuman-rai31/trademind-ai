@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { apiFetch } from '../api/client';
 import {
   TrendingUp,
   Award,
@@ -58,7 +59,7 @@ export const RLTrainingCurveCard: React.FC<{ symbol?: string }> = ({ symbol = 'R
 
   useEffect(() => {
     setLoading(true);
-    fetch(`/api/v1/agent/training-curve?symbol=${encodeURIComponent(symbol)}`)
+    apiFetch(`/api/v1/agent/training-curve?symbol=${encodeURIComponent(symbol)}`)
       .then((res) => res.json())
       .then((res) => {
         if (res.success && res.data) {

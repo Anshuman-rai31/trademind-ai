@@ -56,7 +56,16 @@ def create_app(config_name: Optional[str] = None) -> Flask:
 
     # 3. Configure CORS (Cross-Origin Resource Sharing)
     cors_origins = app.config.get("CORS_ORIGINS", "*")
-    CORS(app, resources={r"/api/*": {"origins": cors_origins}})
+    CORS(
+        app,
+        resources={
+            r"/api/*": {
+                "origins": cors_origins,
+                "allow_headers": ["Content-Type", "Authorization"],
+                "methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+            }
+        },
+    )
 
     # 4. Register Blueprints
     from .routes.main import main_bp

@@ -97,6 +97,11 @@ logs/
 .env
 .env.*
 !.env.example
+*firebase-adminsdk*.json
+serviceAccountKey.json
+firebase-credentials.json
+credentials/
+secrets/
 
 # IDEs and Editors
 .vscode/

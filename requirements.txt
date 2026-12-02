@@ -12,6 +12,7 @@ Flask-SQLAlchemy>=3.1.0
 SQLAlchemy>=2.0.0
 Flask-Cors>=5.0.0
 python-dotenv>=1.0.0
+firebase-admin>=6.5.0
 
 # Scientific Computing & Data Processing
 numpy>=1.26.0

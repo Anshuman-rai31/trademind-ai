@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { TradingProvider, useTrading } from './TradingContext';
+import { ProtectedRoute } from './components/ProtectedRoute';
+import { useAuth } from './hooks/useAuth';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
 import { StockDetailsModal } from './components/StockDetailsModal';
@@ -9,10 +11,26 @@ import { StockBucketsView } from './components/StockBucketsView';
 import { PortfoliosView } from './components/PortfoliosView';
 import { PaperTradingView } from './components/PaperTradingView';
 import { SignalsView } from './components/SignalsView';
-import { Shield } from 'lucide-react';
+import { Shield, MailCheck, RefreshCw } from 'lucide-react';
 
 const DashboardContent: React.FC = () => {
   const { activeTab, selectedStock, setSelectedStock } = useTrading();
+  const { user, emailVerified, resendVerificationEmail, refreshSession } = useAuth();
+  const [verifyFeedback, setVerifyFeedback] = useState<string | null>(null);
+  const [resending, setResending] = useState(false);
+
+  const handleResendVerification = async () => {
+    setResending(true);
+    setVerifyFeedback(null);
+    try {
+      await resendVerificationEmail();
+      setVerifyFeedback('Verification email sent. Check your inbox and click Refresh Status.');
+    } catch (err: any) {
+      setVerifyFeedback(err?.message || 'Unable to resend verification email.');
+    } finally {
+      setResending(false);
+    }
+  };
 
   return (
     <div className="min-h-screen w-full bg-[#518f9e] p-3 sm:p-4 md:p-5 flex gap-3 sm:gap-4 md:gap-5 font-sans antialiased text-slate-900">
@@ -22,6 +40,36 @@ const DashboardContent: React.FC = () => {
       {/* Main content wrapped in large clean card */}
       <main className="flex-1 bg-white rounded-[32px] p-4 sm:p-6 md:p-7 shadow-2xl shadow-slate-950/20 border border-white/60 flex flex-col min-w-0 relative">
         <Header />
+
+        {user && !emailVerified && (
+          <div className="mb-3 px-4 py-2.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <MailCheck className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>
+                Please verify your email address (<strong>{user.email}</strong>) to secure your workspace.
+                {verifyFeedback ? ` ${verifyFeedback}` : ''}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleResendVerification}
+                disabled={resending}
+                className="px-3 py-1 rounded-xl bg-amber-900 text-white font-semibold hover:bg-amber-800 disabled:opacity-50 transition cursor-pointer"
+              >
+                {resending ? 'Sending...' : 'Resend Email'}
+              </button>
+              <button
+                type="button"
+                onClick={() => refreshSession()}
+                className="px-3 py-1 rounded-xl bg-white border border-amber-300 text-amber-900 font-semibold hover:bg-amber-100 transition flex items-center gap-1 cursor-pointer"
+              >
+                <RefreshCw className="w-3 h-3" />
+                <span>Refresh Status</span>
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="flex-1 flex flex-col min-w-0 mt-2">
           {activeTab === 'overview' && <OverviewView />}
@@ -40,7 +88,7 @@ const DashboardContent: React.FC = () => {
             </span>
           </div>
           <div className="font-mono text-slate-500">
-            Quantitative Research • Risk Management • Simulated Execution
+            {user?.email ? `${user.email} • ` : ''}Quantitative Research • Risk Management • Simulated Execution
           </div>
         </footer>
       </main>
@@ -54,8 +102,10 @@ const DashboardContent: React.FC = () => {
 
 export default function App() {
   return (
-    <TradingProvider>
-      <DashboardContent />
-    </TradingProvider>
+    <ProtectedRoute>
+      <TradingProvider>
+        <DashboardContent />
+      </TradingProvider>
+    </ProtectedRoute>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { apiFetch } from '../api/client';
 import {
   TrendingUp,
   TrendingDown,
@@ -91,7 +92,7 @@ export const LiveStockChartDashboard: React.FC = () => {
   const fetchLiveChart = useCallback(async (sym: string, interval: string, range: string) => {
     setIsLoading(true);
     try {
-      const res = await fetch(`/api/v1/realtime/chart/${encodeURIComponent(sym)}?interval=${interval}&range=${range}`);
+      const res = await apiFetch(`/api/v1/realtime/chart/${encodeURIComponent(sym)}?interval=${interval}&range=${range}`);
       if (res.ok) {
         const payload = await res.json();
         if (payload.success && payload.data) {
