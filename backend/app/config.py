@@ -14,7 +14,7 @@ load_dotenv(PROJECT_ROOT / ".env", override=False)
 
 
 def _resolve_database_uri() -> str:
-    raw = os.environ.get("DATABASE_URL", "").strip()
+    raw = os.environ.get("DATABASE_URL", "").strip().strip('"').strip("'")
     if raw:
         if raw.startswith("postgres://"):
             return "postgresql://" + raw[len("postgres://"):]
