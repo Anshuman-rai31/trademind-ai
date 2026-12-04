@@ -29,7 +29,7 @@ def _build_engine_options(db_uri: str) -> dict:
 
 
 def _parse_cors_origins(raw: str) -> list[str]:
-    return [origin.strip() for origin in raw.split(",") if origin.strip()]
+    return [origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip()]
 
 
 class Config:

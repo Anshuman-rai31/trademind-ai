@@ -3,7 +3,7 @@ import React from 'react';
 export const AnalyticsView: React.FC = () => {
   const comparisonData = [
     {
-      name: 'TradeMind Momentum Strategy',
+      name: 'Avarice Momentum Strategy',
       totalReturn: '+42.84%',
       annReturn: '28.15%',
       sharpe: 2.41,
@@ -63,7 +63,7 @@ export const AnalyticsView: React.FC = () => {
         <div className="flex flex-wrap items-center gap-5 text-xs font-mono mb-3">
           <div className="flex items-center gap-2">
             <span className="w-3 h-3 rounded-full bg-black"></span>
-            <span className="font-bold text-slate-900">TradeMind Alpha Strategy (Active)</span>
+            <span className="font-bold text-slate-900">Avarice Alpha Strategy (Active)</span>
           </div>
           <div className="flex items-center gap-2">
             <span className="w-3 h-3 rounded-full bg-emerald-500"></span>

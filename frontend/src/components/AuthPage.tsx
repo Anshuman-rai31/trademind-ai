@@ -146,7 +146,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             </svg>
           </span>
           <span className="font-aurelia-display text-[15px] font-semibold tracking-tight text-[#1A1C19]">
-            TradeMind
+            Avarice
           </span>
         </button>
 
@@ -235,7 +235,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
             <div className="mb-6">
               <h2 className="font-aurelia-display text-[26px] leading-[32px] tracking-[-0.5px] font-semibold text-[#1A1C19]">
-                {mode === 'login' && 'Sign in to TradeMind'}
+                {mode === 'login' && 'Sign in to Avarice'}
                 {mode === 'register' && 'Create your account'}
                 {mode === 'reset' && 'Reset your password'}
               </h2>
@@ -414,7 +414,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             <div className="mt-6 text-center text-[12px] text-[#424840]">
               {mode === 'login' && (
                 <span>
-                  New to TradeMind?{' '}
+                  New to Avarice?{' '}
                   <button
                     type="button"
                     onClick={() => switchMode('register')}
@@ -454,7 +454,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       </main>
 
       <footer className="relative z-10 text-center text-[11px] text-[#424840]/85 pb-1">
-        TradeMind simulated NSE equity practice platform
+        Avarice simulated NSE equity practice platform
       </footer>
     </div>
   );

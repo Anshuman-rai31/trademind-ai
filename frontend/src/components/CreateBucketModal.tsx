@@ -66,7 +66,7 @@ export const CreateBucketModal: React.FC<CreateBucketModalProps> = ({
               placeholder="e.g. Infrastructure Supercycle"
               value={bucketName}
               onChange={(e) => setBucketName(e.target.value)}
-              className="w-full bg-[#F3F6FA] border border-slate-200 rounded-xl p-2.5 text-slate-800 font-sans focus:outline-none focus:ring-2 focus:ring-black"
+              className="w-full bg-[#FAFAF4] border border-[#C2C8BD] rounded-xl p-2.5 text-[#1A1C19] font-sans focus:outline-none focus:ring-2 focus:ring-[#42643F]"
             />
           </div>
 
@@ -77,7 +77,7 @@ export const CreateBucketModal: React.FC<CreateBucketModalProps> = ({
               placeholder="Thematic investment hypothesis or trading rules..."
               value={bucketDesc}
               onChange={(e) => setBucketDesc(e.target.value)}
-              className="w-full bg-[#F3F6FA] border border-slate-200 rounded-xl p-2.5 text-slate-800 font-sans focus:outline-none focus:ring-2 focus:ring-black"
+              className="w-full bg-[#FAFAF4] border border-[#C2C8BD] rounded-xl p-2.5 text-[#1A1C19] font-sans focus:outline-none focus:ring-2 focus:ring-[#42643F]"
             />
           </div>
 
@@ -85,7 +85,7 @@ export const CreateBucketModal: React.FC<CreateBucketModalProps> = ({
             <label className="block text-slate-700 font-bold mb-1.5">
               Select Constituents ({selectedSymbols.length} selected)
             </label>
-            <div className="max-h-44 overflow-y-auto space-y-1.5 p-2 bg-[#F3F6FA] rounded-xl border border-slate-200">
+            <div className="max-h-44 overflow-y-auto space-y-1.5 p-2 bg-[#FAFAF4] rounded-xl border border-[#C2C8BD]">
               {stocks.map((stock) => {
                 const isSelected = selectedSymbols.includes(stock.symbol);
                 return (
@@ -93,7 +93,7 @@ export const CreateBucketModal: React.FC<CreateBucketModalProps> = ({
                     key={stock.symbol}
                     onClick={() => handleToggleSymbol(stock.symbol)}
                     className={`p-2 rounded-lg flex items-center justify-between cursor-pointer transition ${
-                      isSelected ? 'bg-black text-white' : 'bg-white hover:bg-slate-100 text-slate-800'
+                      isSelected ? 'bg-[#42643F] text-white' : 'bg-white hover:bg-[#F4F4EE] text-[#1A1C19]'
                     }`}
                   >
                     <div>
@@ -134,7 +134,7 @@ export const CreateBucketModal: React.FC<CreateBucketModalProps> = ({
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-full bg-black hover:bg-slate-800 text-white text-xs font-bold shadow-md cursor-pointer"
+              className="px-5 py-2 rounded-full bg-[#42643F] hover:bg-[#355233] text-white text-xs font-semibold shadow-sm cursor-pointer"
             >
               Create Bucket
             </button>

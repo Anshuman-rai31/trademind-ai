@@ -1,5 +1,14 @@
 import { auth } from '../firebase';
 
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+
+export function resolveApiUrl(input: RequestInfo | URL): RequestInfo | URL {
+  if (typeof input === 'string' && input.startsWith('/') && API_BASE_URL) {
+    return `${API_BASE_URL}${input}`;
+  }
+  return input;
+}
+
 export class ApiClientError extends Error {
   status: number;
   code: string;
@@ -41,8 +50,9 @@ export async function apiFetch(input: RequestInfo | URL, init: RequestInit = {})
     return headers;
   };
 
+  const targetUrl = resolveApiUrl(input);
   const token = await getFreshIdToken(false);
-  let response = await fetch(input, {
+  let response = await fetch(targetUrl, {
     ...init,
     headers: buildHeaders(token),
   });
@@ -50,7 +60,7 @@ export async function apiFetch(input: RequestInfo | URL, init: RequestInit = {})
   if (response.status === 401 && auth?.currentUser) {
     const refreshedToken = await getFreshIdToken(true);
     if (refreshedToken) {
-      response = await fetch(input, {
+      response = await fetch(targetUrl, {
         ...init,
         headers: buildHeaders(refreshedToken),
       });

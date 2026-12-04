@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 
 import { AlpineValleyBackdrop, MistyBotanicalBackdrop } from './AureliaBackdrops';
+import { resolveApiUrl } from '../api/client';
 
 interface LandingPageProps {
   onLoginClick: () => void;
@@ -186,7 +187,7 @@ const CHART_SERIES_BY_PERIOD: Record<
 
 const FAQ_ITEMS = [
   {
-    q: 'What can I do on TradeMind?',
+    q: 'What can I do on Avarice?',
     a: 'Track live NSE prices, build your own stock baskets, check trend signals, and practice buying, selling, and rebalancing with virtual capital.',
   },
   {
@@ -240,7 +241,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     const timer = setTimeout(() => controller.abort(), 5000);
 
     fetch(
-      '/api/v1/realtime/universe?symbols=RELIANCE.NS,TCS.NS,INFY.NS,ICICIBANK.NS,HDFCBANK.NS,SBIN.NS,BHARTIARTL.NS,ITC.NS',
+      resolveApiUrl(
+        '/api/v1/realtime/universe?symbols=RELIANCE.NS,TCS.NS,INFY.NS,ICICIBANK.NS,HDFCBANK.NS,SBIN.NS,BHARTIARTL.NS,ITC.NS'
+      ),
       { signal: controller.signal }
     )
       .then((res) => (res.ok ? res.json() : null))
@@ -339,7 +342,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            aria-label="TradeMind Home"
+            aria-label="Avarice Home"
             className="inline-flex items-center gap-2 pr-1 cursor-pointer group shrink-0"
           >
             <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#1A1C19] text-white group-hover:opacity-90 transition-opacity">
@@ -348,7 +351,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </svg>
             </span>
             <span className="font-aurelia-display text-[15px] font-semibold tracking-tight text-[#1A1C19] hidden sm:inline">
-              TradeMind
+              Avarice
             </span>
           </button>
 
@@ -1080,7 +1083,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" />
                 </svg>
               </span>
-              <span className="font-aurelia-display text-[16px] font-semibold text-white">TradeMind</span>
+              <span className="font-aurelia-display text-[16px] font-semibold text-white">Avarice</span>
             </div>
             <p className="text-[12px] text-[#8C9388] leading-relaxed">
               Live NSE market tracking, custom stock baskets, and risk-free portfolio practice.
@@ -1131,7 +1134,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[#8C9388]">
           <span>Simulated market practice and portfolio research. Not financial advice.</span>
-          <span>© {new Date().getFullYear()} TradeMind. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} Avarice. All rights reserved.</span>
         </div>
       </footer>
     </div>

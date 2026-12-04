@@ -106,50 +106,50 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
       <div className="bg-white rounded-[28px] border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="p-5 sm:p-6 bg-slate-950 text-white flex justify-between items-center relative overflow-hidden">
+        <div className="p-5 sm:p-6 bg-[#1A1C19] text-white flex justify-between items-center relative overflow-hidden">
           <div className="flex items-center gap-3.5 z-10">
             <CustomWalletIcon size={46} />
             <div>
-              <h3 className="text-base font-bold text-white tracking-tight">TradeMind Trading Wallet</h3>
-              <p className="text-xs text-slate-400">Add funds using real-world rails &amp; trade NSE securities</p>
+              <h3 className="text-base font-bold text-white tracking-tight">Avarice Trading Wallet</h3>
+              <p className="text-xs text-[#C2C8BD]">Add virtual funds &amp; allocate to NSE stock portfolios</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center transition cursor-pointer z-10"
+            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-[#C2C8BD] hover:text-white flex items-center justify-center transition cursor-pointer z-10"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Balance Card Banner */}
-        <div className="p-4 sm:p-5 bg-gradient-to-r from-emerald-950 via-slate-900 to-indigo-950 text-white border-b border-slate-800 flex items-center justify-between">
+        <div className="p-4 sm:p-5 bg-gradient-to-r from-[#1A1C19] via-[#263925] to-[#42643F] text-white border-b border-[#424840]/60 flex items-center justify-between">
           <div>
-            <span className="text-[11px] font-mono text-emerald-400 uppercase tracking-wider block">
-              Available Platform Wallet Balance
+            <span className="text-[11px] font-aurelia-mono text-[#D4E4CE] uppercase tracking-wider block">
+              Available Wallet Balance
             </span>
-            <div className="text-3xl font-extrabold font-mono text-white mt-1">
+            <div className="text-3xl font-bold font-aurelia-mono text-white mt-1">
               ₹{walletBalance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
           </div>
-          <div className="text-right hidden sm:block font-mono text-xs text-slate-400">
-            <div className="text-emerald-400 font-bold flex items-center gap-1 justify-end">
+          <div className="text-right hidden sm:block font-aurelia-mono text-xs text-[#D4E4CE]">
+            <div className="text-[#AAD1A3] font-bold flex items-center gap-1 justify-end">
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>100% Capital Protected</span>
+              <span>Private Account Balance</span>
             </div>
-            <span className="text-[10px] text-slate-500">Virtual Simulation Sandbox</span>
+            <span className="text-[10px] text-[#C2C8BD]">Risk-Free Practice Capital</span>
           </div>
         </div>
 
         {/* Tabs: Add Money vs Transfer */}
-        <div className="flex border-b border-slate-200 bg-slate-50/80 px-5 pt-3 gap-3">
+        <div className="flex border-b border-[#E2E3DD] bg-[#FAFAF4] px-5 pt-3 gap-3">
           <button
             type="button"
             onClick={() => setActiveTab('deposit')}
             className={`pb-2.5 text-xs font-bold transition border-b-2 cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'deposit'
-                ? 'border-emerald-600 text-emerald-700'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
+                ? 'border-[#42643F] text-[#42643F]'
+                : 'border-transparent text-[#424840] hover:text-[#1A1C19]'
             }`}
           >
             <Plus className="w-3.5 h-3.5" />
@@ -160,8 +160,8 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
             onClick={() => setActiveTab('transfer')}
             className={`pb-2.5 text-xs font-bold transition border-b-2 cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'transfer'
-                ? 'border-emerald-600 text-emerald-700'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
+                ? 'border-[#42643F] text-[#42643F]'
+                : 'border-transparent text-[#424840] hover:text-[#1A1C19]'
             }`}
           >
             <ArrowDownLeft className="w-3.5 h-3.5" />

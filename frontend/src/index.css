@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 @theme {
-  --color-app-bg: #518f9e;
-  --color-soft-surface: #F3F6FA;
-  --color-subtle-border: #CBD5E1;
-  --color-mint-green: #00C087;
-  --color-coral-red: #F43F5E;
-  --color-sky-blue: #0284C7;
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  --color-app-bg: #FAFAF4;
+  --color-soft-surface: #F4F4EE;
+  --color-subtle-border: #C2C8BD;
+  --color-mint-green: #117A37;
+  --color-coral-red: #C81E1E;
+  --color-sky-blue: #42643F;
+  --font-sans: 'Commissioner', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Spline Sans Mono', 'JetBrains Mono', monospace;
 }
 
 html {
@@ -28,8 +28,9 @@ html {
 }
 
 body {
-  background-color: #EEF2F6;
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: #FAFAF4;
+  color: #1A1C19;
+  font-family: 'Commissioner', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   margin: 0;
   padding: 0;
   -webkit-font-smoothing: antialiased;
@@ -55,7 +56,50 @@ body {
 }
 
 .hero-card-gradient {
-  background: linear-gradient(145deg, #ECF2F7 0%, #E3EBF3 100%);
+  background: linear-gradient(145deg, #FFFFFF 0%, #F4F4EE 100%);
+}
+
+/* Avarice Organic Botanical Dashboard Theme Tokens */
+.avarice-dashboard {
+  background-color: #FAFAF4;
+  color: #1A1C19;
+  font-family: 'Commissioner', 'Plus Jakarta Sans', sans-serif;
+}
+
+.avarice-dashboard h1,
+.avarice-dashboard h2,
+.avarice-dashboard h3 {
+  font-family: 'Wix Madefor Display', 'Commissioner', sans-serif;
+}
+
+.avarice-dashboard .border-\[\#CBD5E1\] {
+  border-color: rgba(194, 200, 189, 0.72) !important;
+}
+
+.avarice-dashboard .bg-\[\#F8FAFC\],
+.avarice-dashboard .bg-\[\#F3F6FA\] {
+  background-color: #FAFAF4 !important;
+}
+
+.avarice-dashboard .bg-\[\#EEF2F6\] {
+  background-color: #FAFAF4 !important;
+}
+
+.avarice-dashboard .bg-black {
+  background-color: #42643F !important;
+}
+
+.avarice-dashboard .bg-black:hover {
+  background-color: #355233 !important;
+}
+
+.avarice-dashboard .text-emerald-600,
+.avarice-dashboard .text-emerald-700 {
+  color: #117A37 !important;
+}
+
+.avarice-dashboard .text-rose-600 {
+  color: #C81E1E !important;
 }
 
 .swap-gradient-top {
@@ -150,11 +194,11 @@ body {
 }
 
 body.trademind-app {
-  background-color: #EEF2F6 !important;
+  background-color: #FAFAF4 !important;
   background-image: none !important;
   margin: 0 !important;
   padding: 0 !important;
-  color: #0f172a !important;
+  color: #1A1C19 !important;
 }
 
 .app-layout-shell, .main-content {

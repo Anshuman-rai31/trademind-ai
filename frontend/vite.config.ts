@@ -15,7 +15,9 @@ export default defineConfig({
     },
   },
   build: {
-    outDir: path.resolve(__dirname, '../static/dist'),
+    outDir: process.env.VERCEL
+      ? path.resolve(__dirname, 'dist')
+      : path.resolve(__dirname, '../static/dist'),
     emptyOutDir: true,
     sourcemap: false,
     rollupOptions: {

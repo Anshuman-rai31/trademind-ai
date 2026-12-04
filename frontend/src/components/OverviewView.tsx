@@ -51,7 +51,7 @@ export const OverviewView: React.FC = () => {
     <svg className="w-16 h-6 overflow-visible" viewBox="0 0 80 28" fill="none">
       <path
         d={points}
-        stroke={isUp ? '#00C087' : '#F43F5E'}
+        stroke={isUp ? '#117A37' : '#C81E1E'}
         strokeWidth="2.2"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -81,28 +81,28 @@ export const OverviewView: React.FC = () => {
       name: 'Reliance Industries',
       sub: 'RELIANCE • Energy',
       icon: Cpu,
-      color: 'bg-black text-white',
+      color: 'bg-[#F7931A] text-white',
     },
     {
       stock: stocks.find((s) => s.symbol === 'TCS.NS' || s.symbol === 'TCS') || stocks[1],
       name: 'Tata Consultancy',
       sub: 'TCS • Technology',
       icon: Layers,
-      color: 'bg-[#0284C7] text-white',
+      color: 'bg-[#627EEA] text-white',
     },
     {
       stock: stocks.find((s) => s.symbol === 'INFY.NS' || s.symbol === 'INFY') || stocks[2],
       name: 'Infosys Limited',
       sub: 'INFY • Software',
       icon: Zap,
-      color: 'bg-[#26A17B] text-white',
+      color: 'bg-[#345D9D] text-white',
     },
     {
       stock: stocks.find((s) => s.symbol === 'ICICIBANK.NS' || s.symbol === 'ICICIBANK') || stocks[3],
       name: 'ICICI Bank',
       sub: 'ICICIBANK • Banking',
       icon: Cpu,
-      color: 'bg-[#F7931A] text-white',
+      color: 'bg-[#1A1C19] text-white',
     },
   ].map((item) => ({ ...item, points: buildSparklinePath(item.stock) }));
 
@@ -265,16 +265,16 @@ export const OverviewView: React.FC = () => {
 
             {/* Visual Allocation Bar */}
             <div className="mt-3">
-              <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden flex">
-                <div style={{ width: `${investedPercent}%` }} className="bg-emerald-500 transition-all duration-300" />
-                <div style={{ width: `${cashPercent}%` }} className="bg-slate-300 transition-all duration-300" />
+              <div className="h-2 w-full bg-[#E2E3DD] rounded-full overflow-hidden flex">
+                <div style={{ width: `${investedPercent}%` }} className="bg-[#42643F] transition-all duration-300" />
+                <div style={{ width: `${cashPercent}%` }} className="bg-[#C2C8BD] transition-all duration-300" />
               </div>
-              <div className="flex justify-between text-[10px] font-mono text-slate-400 mt-1">
+              <div className="flex justify-between text-[10px] font-aurelia-mono text-[#424840] mt-1">
                 <span className="flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Invested ({investedPercent}%)
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#42643F]"></span> Invested ({investedPercent}%)
                 </span>
                 <span className="flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Cash ({cashPercent}%)
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#73796F]"></span> Cash ({cashPercent}%)
                 </span>
               </div>
             </div>
@@ -365,7 +365,7 @@ export const OverviewView: React.FC = () => {
       <div className="bg-white rounded-[26px] p-5 sm:p-6 border border-[#CBD5E1] shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-[#42643F] text-white flex items-center justify-center shrink-0">
               <Layers className="w-4 h-4" />
             </div>
             <div>

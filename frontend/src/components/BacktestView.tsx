@@ -81,7 +81,7 @@ export const BacktestView: React.FC = () => {
               >
                 <option value="buy_and_hold">Buy &amp; Hold Baseline</option>
                 <option value="ma_crossover">Dual MA Crossover</option>
-                <option value="ppo">TradeMind Quantitative Policy</option>
+                <option value="ppo">Avarice Quantitative Policy</option>
               </select>
             </div>
 

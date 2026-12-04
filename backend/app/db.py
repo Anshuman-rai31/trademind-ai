@@ -36,7 +36,9 @@ def get_flask_app() -> Optional[Flask]:
 
 @event.listens_for(Engine, "connect")
 def set_sqlite_pragma(dbapi_connection, connection_record):
-    """Enforce SQLite foreign key constraints, WAL journaling, and busy timeout."""
+    """Enforce SQLite foreign key constraints, WAL journaling, and busy timeout (SQLite only)."""
+    if not dbapi_connection.__class__.__module__.startswith("sqlite3"):
+        return
     try:
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
@@ -44,7 +46,6 @@ def set_sqlite_pragma(dbapi_connection, connection_record):
         cursor.execute("PRAGMA busy_timeout=5000")
         cursor.close()
     except Exception:
-        # Non-SQLite or in-memory dialect fallback
         pass
 
 
@@ -208,6 +209,8 @@ def seed_default_portfolio(app: Flask) -> None:
 
 def _run_sqlite_column_migrations(app: Flask) -> None:
     """Ensure newly introduced columns exist in SQLite database if created by earlier phases."""
+    if db.engine.dialect.name != "sqlite":
+        return
     from sqlalchemy import text
     try:
         with db.engine.connect() as conn:

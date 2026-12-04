@@ -3,6 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { AuthPage } from './AuthPage';
 import { LandingPage } from './LandingPage';
+import { MistyBotanicalBackdrop } from './AureliaBackdrops';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -20,10 +21,11 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
 
   if (loading) {
     return (
-      <div className="min-h-screen w-full bg-[#518f9e] flex items-center justify-center p-6">
-        <div className="bg-white rounded-3xl px-8 py-6 shadow-2xl flex items-center gap-3 text-slate-800">
-          <Loader2 className="w-5 h-5 animate-spin text-slate-900" />
-          <span className="text-sm font-semibold">Verifying your TradeMind session...</span>
+      <div className="min-h-screen w-full relative overflow-hidden bg-white flex items-center justify-center p-6 font-aurelia-body">
+        <MistyBotanicalBackdrop />
+        <div className="relative z-10 bg-white/95 backdrop-blur-md border border-[#C2C8BD]/60 rounded-[24px] px-8 py-6 shadow-xl flex items-center gap-3 text-[#1A1C19]">
+          <Loader2 className="w-5 h-5 animate-spin text-[#42643F]" />
+          <span className="text-sm font-semibold">Verifying your Avarice session...</span>
         </div>
       </div>
     );

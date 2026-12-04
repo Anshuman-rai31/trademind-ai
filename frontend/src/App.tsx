@@ -33,12 +33,12 @@ const DashboardContent: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#EEF2F6] flex font-sans antialiased text-slate-900">
+    <div className="avarice-dashboard min-h-screen w-full bg-[#FAFAF4] flex font-aurelia-body antialiased text-[#1A1C19] selection:bg-[#D4E4CE] selection:text-[#1A1C19]">
       {/* Collapsible vertical sidebar on natural canvas */}
       <Sidebar />
 
       {/* Full-bleed dashboard workspace on natural canvas */}
-      <main className="flex-1 bg-[#EEF2F6] p-4 sm:p-6 md:p-7 flex flex-col min-w-0 relative">
+      <main className="flex-1 bg-[#FAFAF4] p-4 sm:p-6 md:p-7 flex flex-col min-w-0 relative">
         <Header />
 
         {backendSyncWarning && (
@@ -100,23 +100,23 @@ const DashboardContent: React.FC = () => {
           {activeTab === 'signals' && <SignalsView />}
         </div>
 
-        <footer className="mt-8 pt-4 border-t border-slate-300/80 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-500 gap-2">
+        <footer className="mt-8 pt-4 border-t border-[#C2C8BD]/65 flex flex-col sm:flex-row items-center justify-between text-[11px] text-[#424840] gap-2">
           <div className="flex items-center gap-1.5">
-            <Shield className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <Shield className="w-3.5 h-3.5 text-[#42643F] shrink-0" />
             <span>
-              TradeMind quantitative trading &amp; simulation platform. Real-time NSE data &amp; institutional PPO alpha strategy engine.
+              Avarice market simulation platform. Live NSE quotes, custom stock baskets, and portfolio analytics.
             </span>
           </div>
-          <div className="font-mono text-slate-500 flex items-center gap-1.5">
+          <div className="font-aurelia-mono text-[#424840] flex items-center gap-1.5">
             {syncedUser?.synced && (
-              <span className="inline-flex items-center gap-1 text-emerald-600 font-semibold">
+              <span className="inline-flex items-center gap-1 text-[#117A37] font-semibold">
                 <CheckCircle2 className="w-3 h-3" />
-                Auth Verified
+                Session Verified
               </span>
             )}
             <span>
               {syncedUser?.synced && user?.email ? '• ' : ''}
-              {user?.email ? `${user.email} • ` : ''}Quantitative Research • Risk Management • Simulated Execution
+              {user?.email ? `${user.email} • ` : ''}NSE Research • Portfolio Tracking • Risk-Free Practice
             </span>
           </div>
         </footer>
