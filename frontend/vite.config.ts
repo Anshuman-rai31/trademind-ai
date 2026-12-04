@@ -17,6 +17,7 @@ export default defineConfig({
   build: {
     outDir: path.resolve(__dirname, '../static/dist'),
     emptyOutDir: true,
+    sourcemap: false,
     rollupOptions: {
       output: {
         entryFileNames: 'assets/index.js',

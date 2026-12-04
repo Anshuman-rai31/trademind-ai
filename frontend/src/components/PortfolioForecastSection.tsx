@@ -96,7 +96,7 @@ export const PortfolioForecastSection: React.FC<PortfolioForecastSectionProps> =
 
   if (loading && !currentForecast) {
     return (
-      <div className="bg-white rounded-[24px] border border-[#E6ECF2] p-8 shadow-sm text-center">
+      <div className="bg-white rounded-[24px] border border-[#CBD5E1] p-8 shadow-sm text-center">
         <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-black/5 text-slate-800 animate-spin mb-3">
           <RefreshCw className="w-6 h-6" />
         </div>
@@ -142,7 +142,7 @@ export const PortfolioForecastSection: React.FC<PortfolioForecastSectionProps> =
   const m1 = horizons['1_month'];
 
   return (
-    <div className="bg-white rounded-[28px] border border-[#E6ECF2] shadow-sm overflow-hidden flex flex-col space-y-6 p-6 sm:p-7">
+    <div className="bg-white rounded-[28px] border border-[#CBD5E1] shadow-sm overflow-hidden flex flex-col space-y-6 p-6 sm:p-7">
       {/* Top Banner / Model Details */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-4 border-b border-slate-100">
         <div>

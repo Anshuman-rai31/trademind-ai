@@ -10,6 +10,9 @@ import firebase_admin
 from firebase_admin import auth as fb_auth
 from firebase_admin import credentials
 from flask import current_app
+from google.auth import exceptions as google_auth_exceptions
+from google.auth.transport import requests as google_requests
+from google.oauth2 import id_token as google_id_token
 
 from ..config import PROJECT_ROOT
 
@@ -132,6 +135,33 @@ def verify_firebase_token(
     # In testing mode, allow patched firebase_admin.auth.verify_id_token without a disk keyfile
     is_testing = bool(current_app.config.get("TESTING", False))
     verify_fn_mocked = hasattr(fb_auth.verify_id_token, "assert_called")
+    has_admin_creds = bool(
+        current_app.config.get("FIREBASE_CREDENTIALS_PATH")
+        or current_app.config.get("GOOGLE_APPLICATION_CREDENTIALS")
+    )
+    project_id = current_app.config.get("FIREBASE_PROJECT_ID")
+
+    # Fallback to Google's official public-key RS256 Firebase JWT verification when running
+    # with FIREBASE_PROJECT_ID in non-testing mode without a service-account JSON file.
+    if not is_testing and not has_admin_creds and not firebase_admin._apps and project_id:
+        try:
+            decoded = google_id_token.verify_firebase_token(
+                token,
+                google_requests.Request(),
+                audience=str(project_id),
+            )
+        except (google_auth_exceptions.InvalidValue, google_auth_exceptions.GoogleAuthError, ValueError) as exc:
+            msg = str(exc).lower()
+            if "expired" in msg:
+                raise AuthVerificationError("Authentication token has expired.", code="TOKEN_EXPIRED", status_code=401)
+            raise AuthVerificationError("Authentication token is invalid.", code="INVALID_TOKEN", status_code=401)
+        except Exception as exc:
+            logger.warning("Unexpected public-key Firebase token verification failure: %s", exc)
+            raise AuthVerificationError("Failed to verify authentication token.", code="INVALID_TOKEN", status_code=401)
+
+        if not isinstance(decoded, dict):
+            raise AuthVerificationError("Decoded token payload is invalid.", code="INVALID_TOKEN", status_code=401)
+        return _extract_claims(decoded)
 
     fb_app: Optional[firebase_admin.App] = None
     if not (is_testing and verify_fn_mocked and not current_app.config.get("FIREBASE_CREDENTIALS_PATH")):

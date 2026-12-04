@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { Stock } from '../types';
 import { useTrading } from '../TradingContext';
+import { AnalystPredictionCard } from './AnalystPredictionCard';
 
 export const StockDetailsModal: React.FC<{ stock: Stock; onClose: () => void }> = ({ stock, onClose }) => {
   const {
@@ -69,7 +70,7 @@ export const StockDetailsModal: React.FC<{ stock: Stock; onClose: () => void }> 
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-[32px] w-full max-w-4xl p-6 sm:p-7 shadow-2xl border border-slate-200 relative animate-in fade-in zoom-in-95 duration-150">
+      <div className="bg-white rounded-[32px] w-full max-w-5xl max-h-[90vh] overflow-y-auto p-6 sm:p-7 shadow-2xl border border-[#CBD5E1] relative animate-in fade-in zoom-in-95 duration-150">
         <div className="flex justify-between items-start pb-4 border-b border-slate-100">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-2xl bg-black text-white flex items-center justify-center font-bold text-sm tracking-wider">
@@ -344,6 +345,8 @@ export const StockDetailsModal: React.FC<{ stock: Stock; onClose: () => void }> 
                 Execute Simulated {orderAction} Order
               </button>
             </form>
+
+            <AnalystPredictionCard symbol={stock.symbol} compact />
           </div>
         </div>
       </div>

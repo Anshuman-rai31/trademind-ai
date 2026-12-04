@@ -214,7 +214,7 @@ export const PortfoliosView: React.FC = () => {
   return (
     <div className="space-y-5 flex flex-col">
       {/* Header Card */}
-      <div className="bg-white p-5 rounded-[24px] border border-[#E6ECF2] shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="bg-white p-5 rounded-[24px] border border-[#CBD5E1] shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-base font-bold text-slate-900">Portfolio &amp; Internal Bucket Management</h2>
@@ -357,7 +357,7 @@ export const PortfoliosView: React.FC = () => {
       </div>
 
       {/* Portfolio View Mode Switcher */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white p-3 rounded-[20px] border border-[#E6ECF2] shadow-xs">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white p-3 rounded-[20px] border border-[#CBD5E1] shadow-xs">
         <div className="flex items-center gap-1.5 bg-[#F3F6FA] p-1 rounded-xl">
           <button
             onClick={() => setPortfolioSubTab('forecast')}
@@ -423,7 +423,7 @@ export const PortfoliosView: React.FC = () => {
       {(portfolioSubTab === 'holdings' || portfolioSubTab === 'both') && (
         <>
           {/* Internal Bucket Configuration Banner */}
-          <div className="bg-white p-5 rounded-[24px] border border-[#E6ECF2] shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div className="bg-white p-5 rounded-[24px] border border-[#CBD5E1] shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <div className="flex items-center gap-2">
             <Sliders className="w-4 h-4 text-emerald-600" />
@@ -502,7 +502,7 @@ export const PortfoliosView: React.FC = () => {
       </div>
 
       {/* Holdings Table Section */}
-      <div className="bg-white rounded-[24px] border border-[#E6ECF2] shadow-sm overflow-hidden flex flex-col">
+      <div className="bg-white rounded-[24px] border border-[#CBD5E1] shadow-sm overflow-hidden flex flex-col">
         <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
           <div>
             <div className="flex items-center gap-2">
@@ -603,7 +603,7 @@ export const PortfoliosView: React.FC = () => {
           </table>
         </div>
 
-        <div className="p-3.5 bg-[#F8FAFC] border-t border-[#E6ECF2] flex flex-col sm:flex-row justify-between items-start sm:items-center text-xs text-slate-500 font-mono gap-2">
+        <div className="p-3.5 bg-[#F8FAFC] border-t border-[#CBD5E1] flex flex-col sm:flex-row justify-between items-start sm:items-center text-xs text-slate-500 font-mono gap-2">
           <span>Gross Exposure: <strong>{((activePortfolio.investedValue / Math.max(activePortfolio.totalValue, 1)) * 100).toFixed(1)}% NAV</strong></span>
           <span>Cash Reserve: <strong>₹{activePortfolio.cash.toLocaleString('en-IN')} ({((activePortfolio.cash / Math.max(activePortfolio.totalValue, 1)) * 100).toFixed(1)}%)</strong></span>
         </div>
@@ -613,7 +613,7 @@ export const PortfoliosView: React.FC = () => {
 
       {/* Portfolio Risk Analytics & Sector Exposure Section */}
       {(portfolioSubTab === 'analytics' || portfolioSubTab === 'both') && (
-        <div className="bg-white rounded-[24px] border border-[#E6ECF2] shadow-sm p-5 space-y-5">
+        <div className="bg-white rounded-[24px] border border-[#CBD5E1] shadow-sm p-5 space-y-5">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 pb-4 border-b border-slate-100">
             <div className="flex items-center gap-2">
               <BarChart3 className="w-5 h-5 text-sky-600" />

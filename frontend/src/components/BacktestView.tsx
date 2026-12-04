@@ -34,7 +34,7 @@ export const BacktestView: React.FC = () => {
   return (
     <div className="space-y-5 flex flex-col">
       {/* Parameter Configuration Card */}
-      <div className="bg-white rounded-[24px] border border-[#E6ECF2] shadow-sm p-5 sm:p-6 space-y-5">
+      <div className="bg-white rounded-[24px] border border-[#CBD5E1] shadow-sm p-5 sm:p-6 space-y-5">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-3 border-b border-slate-100 gap-2">
           <div>
             <div className="flex items-center gap-2">
@@ -170,7 +170,7 @@ export const BacktestView: React.FC = () => {
 
       {/* Results Card */}
       {result && (
-        <div className="bg-white rounded-[24px] border border-[#E6ECF2] shadow-sm p-5 sm:p-6 space-y-4 animate-in fade-in">
+        <div className="bg-white rounded-[24px] border border-[#CBD5E1] shadow-sm p-5 sm:p-6 space-y-4 animate-in fade-in">
           <div className="flex justify-between items-center pb-2 border-b border-slate-100">
             <div>
               <h4 className="text-sm font-bold text-slate-900">Backtest Simulation Results</h4>

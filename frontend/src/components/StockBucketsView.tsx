@@ -136,7 +136,7 @@ export const StockBucketsView: React.FC = () => {
   return (
     <div className="space-y-5 flex flex-col">
       {/* Header Card */}
-      <div className="bg-white p-5 rounded-[24px] border border-[#E6ECF2] shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="bg-white p-5 rounded-[24px] border border-[#CBD5E1] shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-base font-bold text-slate-900">Thematic Stock Buckets &amp; Baskets</h2>
@@ -181,7 +181,7 @@ export const StockBucketsView: React.FC = () => {
           return (
             <div
               key={bucket.id}
-              className="bg-white rounded-[24px] p-5 sm:p-6 border border-[#E6ECF2] shadow-sm flex flex-col justify-between gap-4 transition hover:border-slate-300"
+              className="bg-white rounded-[24px] p-5 sm:p-6 border border-[#CBD5E1] shadow-sm flex flex-col justify-between gap-4 transition hover:border-slate-300"
             >
               <div>
                 {/* Bucket Header */}

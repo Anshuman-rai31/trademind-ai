@@ -66,7 +66,13 @@ const TIMEFRAMES = [
   { label: '1W', interval: '1wk', range: '1y' },
 ];
 
-export const LiveStockChartDashboard: React.FC = () => {
+interface LiveStockChartDashboardProps {
+  onSymbolChange?: (symbol: string) => void;
+}
+
+export const LiveStockChartDashboard: React.FC<LiveStockChartDashboardProps> = ({
+  onSymbolChange,
+}) => {
   const { selectedStock, setSelectedStock, stocks } = useTrading();
 
   const [activeSymbol, setActiveSymbol] = useState<string>('RELIANCE.NS');
@@ -78,6 +84,12 @@ export const LiveStockChartDashboard: React.FC = () => {
   const [hoveredCandle, setHoveredCandle] = useState<CandleData | null>(null);
   const [autoRefresh, setAutoRefresh] = useState<boolean>(true);
   const [lastRefreshed, setLastRefreshed] = useState<string>('Just now');
+  const [feedError, setFeedError] = useState<string | null>(null);
+
+  // Notify parent when active chart symbol changes
+  useEffect(() => {
+    onSymbolChange?.(activeSymbol);
+  }, [activeSymbol, onSymbolChange]);
 
   // Synchronize when selectedStock in TradingContext changes
   useEffect(() => {
@@ -91,17 +103,18 @@ export const LiveStockChartDashboard: React.FC = () => {
 
   const fetchLiveChart = useCallback(async (sym: string, interval: string, range: string) => {
     setIsLoading(true);
+    setFeedError(null);
     try {
       const res = await apiFetch(`/api/v1/realtime/chart/${encodeURIComponent(sym)}?interval=${interval}&range=${range}`);
-      if (res.ok) {
-        const payload = await res.json();
-        if (payload.success && payload.data) {
-          setChartData(payload.data);
-          setLastRefreshed(new Date().toLocaleTimeString());
-        }
+      const payload = await res.json().catch(() => null);
+      if (res.ok && payload?.success && payload?.data) {
+        setChartData(payload.data);
+        setLastRefreshed(new Date().toLocaleTimeString());
+      } else {
+        setFeedError(payload?.error?.message || 'Unable to load market feed right now.');
       }
-    } catch (err) {
-      console.error('Failed to fetch live chart:', err);
+    } catch {
+      setFeedError('Market feed temporarily unavailable.');
     } finally {
       setIsLoading(false);
     }
@@ -179,7 +192,7 @@ export const LiveStockChartDashboard: React.FC = () => {
   const activeCandle = hoveredCandle || (candles.length > 0 ? candles[candles.length - 1] : null);
 
   return (
-    <div className="bg-white rounded-[26px] p-5 sm:p-6 border border-[#E6ECF2] shadow-sm flex flex-col gap-4">
+    <div className="bg-white rounded-[26px] p-5 sm:p-6 border border-[#CBD5E1] shadow-sm flex flex-col gap-4">
       {/* Top Header Row with Stock Dropdown & Live Badges */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between pb-3.5 border-b border-slate-100 gap-3.5">
         <div className="flex flex-wrap items-center gap-3">
@@ -223,7 +236,7 @@ export const LiveStockChartDashboard: React.FC = () => {
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
             </span>
-            <span>Yahoo Finance Live</span>
+            <span>NSE Market Feed</span>
           </div>
         </div>
 
@@ -268,19 +281,19 @@ export const LiveStockChartDashboard: React.FC = () => {
         <div>
           <div className="flex items-baseline gap-3">
             <span className="text-3xl font-extrabold text-slate-900 font-mono tracking-tight">
-              ₹{(chartData?.price || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+              ₹{(chartData?.price ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
             </span>
             <span
               className={`text-xs font-bold font-mono px-2 py-0.5 rounded-full flex items-center gap-1 ${
-                (chartData?.change || 0) >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+                (chartData?.change ?? 0) >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
               }`}
             >
-              {(chartData?.change || 0) >= 0 ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
-              {(chartData?.change || 0) >= 0 ? `+${chartData?.change}` : chartData?.change} (
-              {(chartData?.change_percent || 0) >= 0 ? `+${chartData?.change_percent}%` : `${chartData?.change_percent}%`})
+              {(chartData?.change ?? 0) >= 0 ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
+              {(chartData?.change ?? 0) >= 0 ? `+${chartData?.change ?? 0}` : (chartData?.change ?? 0)} (
+              {(chartData?.change_percent ?? 0) >= 0 ? `+${chartData?.change_percent ?? 0}%` : `${chartData?.change_percent ?? 0}%`})
             </span>
             <span className="text-xs text-slate-400 font-mono hidden md:inline">
-              Prev Close: ₹{(chartData?.previous_close || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+              Prev Close: ₹{(chartData?.previous_close ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
             </span>
           </div>
           <div className="text-xs text-slate-500 font-medium mt-0.5">
@@ -354,8 +367,8 @@ export const LiveStockChartDashboard: React.FC = () => {
             <span>Fetching live real-time chart for {activeSymbol}...</span>
           </div>
         ) : candles.length === 0 ? (
-          <div className="h-48 flex items-center justify-center text-slate-400 text-xs font-mono">
-            No intraday bars available. Try another timeframe or stock symbol.
+          <div className="h-48 flex items-center justify-center text-slate-500 text-xs font-mono text-center px-4">
+            {feedError || 'No intraday bars available. Try another timeframe or stock symbol.'}
           </div>
         ) : (
           <div className="relative">

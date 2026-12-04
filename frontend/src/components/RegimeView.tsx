@@ -8,7 +8,7 @@ export const RegimeView: React.FC = () => {
     <div className="space-y-5 flex flex-col">
       {/* 3 Metric Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <div className="bg-white p-5 rounded-[24px] border border-[#E6ECF2] shadow-sm">
+        <div className="bg-white p-5 rounded-[24px] border border-[#CBD5E1] shadow-sm">
           <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
             Classified Market Regime
           </span>
@@ -21,7 +21,7 @@ export const RegimeView: React.FC = () => {
           </p>
         </div>
 
-        <div className="bg-white p-5 rounded-[24px] border border-[#E6ECF2] shadow-sm">
+        <div className="bg-white p-5 rounded-[24px] border border-[#CBD5E1] shadow-sm">
           <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
             Volatility Index &amp; Drift
           </span>
@@ -33,7 +33,7 @@ export const RegimeView: React.FC = () => {
           </p>
         </div>
 
-        <div className="bg-white p-5 rounded-[24px] border border-[#E6ECF2] shadow-sm">
+        <div className="bg-white p-5 rounded-[24px] border border-[#CBD5E1] shadow-sm">
           <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
             Historic Regime Distribution
           </span>
@@ -51,7 +51,7 @@ export const RegimeView: React.FC = () => {
       </div>
 
       {/* HMM Sequence Band Card */}
-      <div className="bg-white p-5 sm:p-6 rounded-[24px] border border-[#E6ECF2] shadow-sm">
+      <div className="bg-white p-5 sm:p-6 rounded-[24px] border border-[#CBD5E1] shadow-sm">
         <h4 className="text-sm font-bold text-slate-900 mb-0.5">Hidden Markov Model (HMM) Sequence Band</h4>
         <p className="text-xs text-slate-500 mb-4">
           Continuous hidden-state outputs fed directly into the quantitative strategy model's observation state tensor to regulate trade sizing.

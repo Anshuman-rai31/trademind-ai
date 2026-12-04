@@ -59,6 +59,8 @@ class Config:
     FIREBASE_PROJECT_ID = os.environ.get("FIREBASE_PROJECT_ID", "trademind-7ad93")
     FIREBASE_CREDENTIALS_PATH = os.environ.get("FIREBASE_CREDENTIALS_PATH")
     FIREBASE_CHECK_REVOKED = os.environ.get("FIREBASE_CHECK_REVOKED", "true").lower() in ("1", "true", "yes")
+    _default_api_auth = "true" if (FIREBASE_CREDENTIALS_PATH or os.environ.get("GOOGLE_APPLICATION_CREDENTIALS") or FIREBASE_PROJECT_ID) else "false"
+    API_AUTH_REQUIRED = os.environ.get("API_AUTH_REQUIRED", _default_api_auth).lower() in ("1", "true", "yes")
 
 
 class DevelopmentConfig(Config):
@@ -73,6 +75,7 @@ class TestingConfig(Config):
     DEBUG = False
     TESTING = True
     ENV = "testing"
+    API_AUTH_REQUIRED = False
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     SQLALCHEMY_ENGINE_OPTIONS = {
         "poolclass": StaticPool,
@@ -85,6 +88,7 @@ class ProductionConfig(Config):
     DEBUG = False
     TESTING = False
     ENV = "production"
+    API_AUTH_REQUIRED = True
     # Ensure a robust secret key in production
     SECRET_KEY = os.environ.get("SECRET_KEY")
     CORS_ORIGINS = os.environ.get("CORS_ORIGINS", "").split(",") if os.environ.get("CORS_ORIGINS") else []

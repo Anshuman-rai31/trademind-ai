@@ -48,7 +48,7 @@ export const SignalsView: React.FC = () => {
   return (
     <div className="space-y-6 flex flex-col">
       {/* Header Card */}
-      <div className="bg-white p-6 rounded-[26px] border border-[#E6ECF2] shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="bg-white p-6 rounded-[26px] border border-[#CBD5E1] shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <div className="flex items-center gap-2.5">
             <h2 className="text-base font-bold text-slate-900">AI Reinforcement Learning Signals</h2>
@@ -94,7 +94,7 @@ export const SignalsView: React.FC = () => {
           return (
             <div
               key={sig.id}
-              className="bg-white rounded-[26px] p-6 border border-[#E6ECF2] shadow-sm flex flex-col justify-between gap-4"
+              className="bg-white rounded-[26px] p-6 border border-[#CBD5E1] shadow-sm flex flex-col justify-between gap-4"
             >
               <div>
                 <div className="flex justify-between items-start pb-3.5 border-b border-slate-100">
@@ -213,7 +213,7 @@ export const SignalsView: React.FC = () => {
       </div>
 
       {/* On-Demand Signal Evaluation Toolbar */}
-      <div className="bg-white p-5 rounded-[26px] border border-[#E6ECF2] shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="bg-white p-5 rounded-[26px] border border-[#CBD5E1] shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-2xl bg-black text-white flex items-center justify-center shrink-0">
             <Sparkles className="w-4 h-4 text-emerald-400" />
@@ -275,7 +275,7 @@ export const SignalsView: React.FC = () => {
 
       {/* Recent Policy Signals Audit Feed Table */}
       {signalHistory && signalHistory.length > 0 && (
-        <div className="bg-white rounded-[26px] border border-[#E6ECF2] shadow-sm overflow-hidden flex flex-col">
+        <div className="bg-white rounded-[26px] border border-[#CBD5E1] shadow-sm overflow-hidden flex flex-col">
           <div className="p-5 border-b border-slate-100 flex justify-between items-center">
             <div>
               <h3 className="text-sm font-bold text-slate-900">Recent Policy Signals Audit Feed</h3>

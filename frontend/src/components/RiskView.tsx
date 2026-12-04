@@ -11,7 +11,7 @@ export const RiskView: React.FC = () => {
     <div className="space-y-5 flex flex-col">
       {/* Risk Metrics Row */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <div className="bg-white p-5 sm:p-6 rounded-[24px] border border-[#E6ECF2] shadow-sm">
+        <div className="bg-white p-5 sm:p-6 rounded-[24px] border border-[#CBD5E1] shadow-sm">
           <div className="flex justify-between items-start mb-2">
             <div>
               <h4 className="text-sm font-bold text-slate-900">Max Single Position Concentration</h4>
@@ -33,7 +33,7 @@ export const RiskView: React.FC = () => {
           </p>
         </div>
 
-        <div className="bg-white p-5 sm:p-6 rounded-[24px] border border-[#E6ECF2] shadow-sm">
+        <div className="bg-white p-5 sm:p-6 rounded-[24px] border border-[#CBD5E1] shadow-sm">
           <div className="flex justify-between items-start mb-2">
             <div>
               <h4 className="text-sm font-bold text-slate-900">Drawdown Circuit Breaker</h4>
@@ -56,7 +56,7 @@ export const RiskView: React.FC = () => {
       </div>
 
       {/* Autonomous Risk Daemon Event Log */}
-      <div className="bg-white rounded-[24px] border border-[#E6ECF2] shadow-sm p-5 sm:p-6 flex flex-col gap-4">
+      <div className="bg-white rounded-[24px] border border-[#CBD5E1] shadow-sm p-5 sm:p-6 flex flex-col gap-4">
         <div className="flex justify-between items-center pb-2 border-b border-slate-100">
           <div>
             <h4 className="text-sm font-bold text-slate-900">Autonomous Risk Daemon Event Log</h4>

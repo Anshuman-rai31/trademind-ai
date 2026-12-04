@@ -47,7 +47,7 @@ export const AnalyticsView: React.FC = () => {
   return (
     <div className="space-y-5 flex flex-col">
       {/* Chart Card */}
-      <div className="bg-white p-5 sm:p-6 rounded-[24px] border border-[#E6ECF2] shadow-sm">
+      <div className="bg-white p-5 sm:p-6 rounded-[24px] border border-[#CBD5E1] shadow-sm">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-2">
           <div>
             <h3 className="text-base font-bold text-slate-900">Strategy Normalization Benchmark (Base = 100)</h3>
@@ -113,8 +113,8 @@ export const AnalyticsView: React.FC = () => {
       </div>
 
       {/* Performance Matrix Table */}
-      <div className="bg-white rounded-[24px] border border-[#E6ECF2] shadow-sm overflow-hidden flex flex-col">
-        <div className="p-4 bg-[#F8FAFC] border-b border-[#E6ECF2] flex justify-between items-center">
+      <div className="bg-white rounded-[24px] border border-[#CBD5E1] shadow-sm overflow-hidden flex flex-col">
+        <div className="p-4 bg-[#F8FAFC] border-b border-[#CBD5E1] flex justify-between items-center">
           <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider font-mono">
             Performance Matrix
           </h4>

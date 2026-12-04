@@ -453,3 +453,36 @@ def test_api_realtime_subscribe_and_quotes(client):
     res_unsub = client.post("/api/v1/realtime/unsubscribe", json={"symbols": ["SBIN.NS"]})
     assert res_unsub.status_code == 200
     assert "SBIN.NS" not in res_unsub.get_json()["data"]["current_subscriptions"]
+
+
+def test_api_realtime_prediction_endpoint(client):
+    """Test GET /api/v1/realtime/prediction/<symbol> returns rating, breakdown, and price target."""
+    from unittest.mock import patch
+    from backend.app.services.yahoo_finance_service import YahooFinanceService
+
+    mock_payload = {
+        "symbol": "RELIANCE.NS",
+        "short_symbol": "RELIANCE",
+        "name": "Reliance Industries Limited",
+        "rating": "Strong Buy",
+        "recommendation_mean": 1.32,
+        "gauge_score": 92.0,
+        "total_analysts": 25,
+        "target_analysts_count": 25,
+        "source_mode": "Analyst & AI Consensus",
+        "breakdown": {"strong_buy": 6, "buy": 18, "hold": 1, "sell": 0, "strong_sell": 0},
+        "current_price": 1345.5,
+        "price_target": {"mean": 1610.0, "high": 1890.0, "low": 1280.0, "upside_pct": 19.66},
+        "volatility": {"label": "Average", "annualized_pct": 24.5},
+        "industry": {"sector": "Energy", "name": "Oil & Gas", "recommendation": "Strong Buy"},
+        "last_updated": "04/12/2026",
+    }
+
+    with patch.object(YahooFinanceService, "get_analyst_prediction", return_value=mock_payload):
+        res = client.get("/api/v1/realtime/prediction/RELIANCE.NS")
+        assert res.status_code == 200
+        body = res.get_json()
+        assert body["success"] is True
+        assert body["data"]["rating"] == "Strong Buy"
+        assert body["data"]["price_target"]["mean"] == 1610.0
+        assert body["data"]["breakdown"]["buy"] == 18

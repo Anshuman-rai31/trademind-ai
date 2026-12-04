@@ -75,7 +75,7 @@ export const PaperTradingView: React.FC = () => {
     <div className="space-y-6 flex flex-col">
       {/* Grid: Portfolio Status + Quick Order Ticket */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5 bg-white p-5 sm:p-6 rounded-[24px] border border-[#E6ECF2] shadow-sm flex flex-col justify-between gap-3">
+        <div className="lg:col-span-5 bg-white p-5 sm:p-6 rounded-[24px] border border-[#CBD5E1] shadow-sm flex flex-col justify-between gap-3">
           <div className="flex justify-between items-start">
             <div>
               <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">
@@ -121,7 +121,7 @@ export const PaperTradingView: React.FC = () => {
 
         <form
           onSubmit={handleOrderSubmit}
-          className="lg:col-span-7 bg-white p-5 sm:p-6 rounded-[24px] border border-[#E6ECF2] shadow-sm flex flex-col justify-between gap-3"
+          className="lg:col-span-7 bg-white p-5 sm:p-6 rounded-[24px] border border-[#CBD5E1] shadow-sm flex flex-col justify-between gap-3"
         >
           <div>
             <h3 className="text-sm font-bold text-slate-900 mb-0.5">Quick Simulated Order Execution</h3>
@@ -218,7 +218,7 @@ export const PaperTradingView: React.FC = () => {
       </div>
 
       {/* Audit Trail Card */}
-      <div className="bg-white rounded-[24px] border border-[#E6ECF2] shadow-sm overflow-hidden flex flex-col">
+      <div className="bg-white rounded-[24px] border border-[#CBD5E1] shadow-sm overflow-hidden flex flex-col">
         <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
           <div>
             <h3 className="text-sm font-bold text-slate-900">Simulated Order Execution Audit Trail</h3>
@@ -308,7 +308,7 @@ export const PaperTradingView: React.FC = () => {
           </table>
         </div>
 
-        <div className="p-3.5 bg-[#F8FAFC] border-t border-[#E6ECF2] flex justify-between text-xs text-slate-500 font-mono">
+        <div className="p-3.5 bg-[#F8FAFC] border-t border-[#CBD5E1] flex justify-between text-xs text-slate-500 font-mono">
           <span>Showing {filteredTrades.length} of {trades.length} recorded order fills</span>
           <span className="text-slate-600 font-sans">Audit hash: SHA256-verified</span>
         </div>

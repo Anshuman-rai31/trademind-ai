@@ -1,10 +1,18 @@
-import React, { useState } from 'react';
-import { Shield, Mail, Lock, User as UserIcon, ArrowRight, CheckCircle2, AlertCircle, Loader2, KeyRound } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Shield, Mail, Lock, User as UserIcon, ArrowLeft, ArrowRight, CheckCircle2, AlertCircle, Loader2, KeyRound } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 
 type AuthMode = 'login' | 'register' | 'reset';
 
-export const AuthPage: React.FC = () => {
+interface AuthPageProps {
+  initialMode?: AuthMode;
+  onBackToLanding?: () => void;
+}
+
+export const AuthPage: React.FC<AuthPageProps> = ({
+  initialMode = 'login',
+  onBackToLanding,
+}) => {
   const {
     loginWithEmail,
     registerWithEmail,
@@ -15,7 +23,14 @@ export const AuthPage: React.FC = () => {
     isFirebaseConfigured,
   } = useAuth();
 
-  const [mode, setMode] = useState<AuthMode>('login');
+  const [mode, setMode] = useState<AuthMode>(initialMode);
+
+  useEffect(() => {
+    setMode(initialMode);
+    setLocalError(null);
+    setInfoMessage(null);
+    clearError();
+  }, [initialMode, clearError]);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -102,33 +117,40 @@ export const AuthPage: React.FC = () => {
   const displayError = localError || authError;
 
   return (
-    <div className="min-h-screen w-full bg-[#518f9e] p-4 sm:p-6 flex items-center justify-center font-sans antialiased text-slate-900">
-      <div className="w-full max-w-4xl bg-white rounded-[32px] shadow-2xl shadow-slate-950/25 border border-white/60 overflow-hidden grid grid-cols-1 md:grid-cols-2">
+    <div className="min-h-screen w-full bg-[#09090B] p-4 sm:p-6 flex items-center justify-center font-sans antialiased text-slate-900 relative overflow-hidden">
+      <div
+        className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[780px] h-[240px] opacity-35 blur-[110px]"
+        style={{
+          background:
+            'radial-gradient(ellipse at center, rgba(250, 204, 21, 0.45) 0%, rgba(245, 158, 11, 0.15) 50%, transparent 75%)',
+        }}
+      />
+      <div className="relative z-10 w-full max-w-4xl bg-white rounded-[32px] shadow-[0_30px_90px_rgba(0,0,0,0.75)] border border-white/15 overflow-hidden grid grid-cols-1 md:grid-cols-2">
         {/* Left brand panel */}
-        <div className="bg-[#0B1120] text-white p-8 sm:p-10 flex flex-col justify-between space-y-8">
+        <div className="bg-[#121318] text-white p-8 sm:p-10 flex flex-col justify-between space-y-8 border-r border-white/5">
           <div className="space-y-4">
-            <div className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-semibold">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>TradeMind AI • Multi-User Workspace</span>
+            <div className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-[#FACC15]/15 border border-[#FACC15]/30 text-[#FDE047] text-xs font-semibold">
+              <span className="w-2 h-2 rounded-full bg-[#FACC15] animate-pulse" />
+              <span>TRADEMIND • Multi-User Workspace</span>
             </div>
 
             <h1 className="text-3xl font-extrabold tracking-tight leading-tight">
-              Quantitative Research &amp; Paper Trading
+              Quantitative Research &amp; <span className="italic text-[#FACC15]">Paper Trading</span>
             </h1>
 
-            <p className="text-sm text-slate-300 leading-relaxed">
-              Sign in to access your private NSE simulation portfolios, stock buckets, PPO AI signals,
+            <p className="text-sm text-zinc-400 leading-relaxed">
+              Sign in to access your private NSE simulation portfolios, stock buckets, PPO forecasts,
               and risk-managed execution workspace.
             </p>
           </div>
 
-          <div className="space-y-3 text-xs text-slate-300">
+          <div className="space-y-3 text-xs text-zinc-300">
             <div className="flex items-start gap-2.5">
-              <Shield className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <Shield className="w-4 h-4 text-[#FACC15] shrink-0 mt-0.5" />
               <span>Isolated workspace per account with Firebase ID token verification.</span>
             </div>
             <div className="flex items-start gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
               <span>Simulation-only environment — zero real-money brokerage execution.</span>
             </div>
           </div>
@@ -136,6 +158,16 @@ export const AuthPage: React.FC = () => {
 
         {/* Right auth form */}
         <div className="p-8 sm:p-10 flex flex-col justify-center">
+          {onBackToLanding && (
+            <button
+              type="button"
+              onClick={onBackToLanding}
+              className="self-start mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 transition cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to Landing Page</span>
+            </button>
+          )}
           <div className="mb-6">
             <h2 className="text-2xl font-extrabold text-slate-900">
               {mode === 'login' && 'Sign in to TradeMind'}
@@ -153,7 +185,7 @@ export const AuthPage: React.FC = () => {
             <div className="mb-4 p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>
-                Firebase environment variables (<code>VITE_FIREBASE_*</code>) are missing. Configure them to enable sign-in.
+                Authentication service is not configured yet. Please contact your administrator.
               </span>
             </div>
           )}

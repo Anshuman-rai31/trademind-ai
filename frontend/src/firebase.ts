@@ -51,10 +51,6 @@ if (isFirebaseConfigured) {
         // Analytics unavailable in restricted browser contexts
       });
   }
-} else if (typeof console !== 'undefined') {
-  console.warn(
-    '[TradeMind Auth] Firebase config missing. Set VITE_FIREBASE_* environment variables.'
-  );
 }
 
 export { app, auth, analytics, googleProvider, isFirebaseConfigured };

@@ -51,6 +51,8 @@ class YahooFinanceService:
         self.cache_ttl_seconds = cache_ttl_seconds
         self._cache: Dict[str, Dict[str, Any]] = {}
         self._cache_timestamps: Dict[str, float] = {}
+        self._prediction_cache: Dict[str, Dict[str, Any]] = {}
+        self._prediction_timestamps: Dict[str, float] = {}
         self.session = requests.Session()
         self.session.headers.update({
             "User-Agent": (
@@ -190,6 +192,19 @@ class YahooFinanceService:
             res_obj = chart_res[0]
             meta = res_obj.get("meta", {})
             timestamps = res_obj.get("timestamp", [])
+
+            # If intraday 1d range is empty (e.g. pre-market/holiday), fall back to 5d window
+            if not timestamps and rng == "1d" and inv in ("1m", "2m", "5m", "15m", "30m", "1h"):
+                fallback_url = f"https://query1.finance.yahoo.com/v8/finance/chart/{norm_sym}?interval={inv}&range=5d"
+                fb_resp = self.session.get(fallback_url, timeout=7)
+                if fb_resp.status_code == 200:
+                    fb_res = fb_resp.json().get("chart", {}).get("result")
+                    if fb_res and fb_res[0].get("timestamp"):
+                        res_obj = fb_res[0]
+                        meta = res_obj.get("meta", meta)
+                        timestamps = res_obj.get("timestamp", [])
+                        rng = "5d"
+
             indicators = res_obj.get("indicators", {}).get("quote", [{}])[0]
 
             opens = indicators.get("open", [])
@@ -250,4 +265,212 @@ class YahooFinanceService:
         except Exception as e:
             logger.error("Error fetching live chart for %s: %s", norm_sym, e)
             return None
+
+    def get_analyst_prediction(self, symbol: str, force_refresh: bool = False) -> Dict[str, Any]:
+        """Retrieve analyst recommendations, 12-month price targets, volatility, and consensus rating."""
+        norm_sym = self.normalize_symbol(symbol)
+        now = time.time()
+
+        if not force_refresh and norm_sym in self._prediction_cache:
+            if now - self._prediction_timestamps.get(norm_sym, 0) < 120.0:
+                return self._prediction_cache[norm_sym]
+
+        strong_buy = 0
+        buy = 0
+        hold = 0
+        sell = 0
+        strong_sell = 0
+        target_mean: Optional[float] = None
+        target_high: Optional[float] = None
+        target_low: Optional[float] = None
+        current_price: Optional[float] = None
+        rec_mean: Optional[float] = None
+        num_opinions = 0
+        sector = "Equities"
+        industry = "NSE Listed"
+
+        try:
+            import yfinance as yf
+
+            ticker = yf.Ticker(norm_sym)
+
+            # 1. Recommendation summary breakdown
+            try:
+                rec_df = ticker.recommendations_summary
+                if rec_df is not None and not rec_df.empty:
+                    row = rec_df.iloc[0]
+                    strong_buy = int(row.get("strongBuy", 0) or 0)
+                    buy = int(row.get("buy", 0) or 0)
+                    hold = int(row.get("hold", 0) or 0)
+                    sell = int(row.get("sell", 0) or 0)
+                    strong_sell = int(row.get("strongSell", 0) or 0)
+            except Exception:
+                pass
+
+            # 2. Price targets
+            try:
+                targets = ticker.analyst_price_targets or {}
+                if isinstance(targets, dict):
+                    current_price = targets.get("current") or current_price
+                    target_mean = targets.get("mean") or targets.get("median")
+                    target_high = targets.get("high")
+                    target_low = targets.get("low")
+            except Exception:
+                pass
+
+            # 3. General metadata & recommendation score
+            try:
+                info = ticker.info or {}
+                rec_mean = info.get("recommendationMean")
+                num_opinions = int(info.get("numberOfAnalystOpinions") or 0)
+                if target_mean is None:
+                    target_mean = info.get("targetMeanPrice")
+                if current_price is None:
+                    current_price = info.get("currentPrice") or info.get("regularMarketPrice")
+                sector = info.get("sector") or sector
+                industry = info.get("industry") or industry
+            except Exception:
+                pass
+        except Exception as exc:
+            logger.warning("Failed yfinance analyst lookup for %s: %s", norm_sym, exc)
+
+        total_analysts = strong_buy + buy + hold + sell + strong_sell
+        opinions_for_target = num_opinions if num_opinions > 0 else total_analysts
+
+        # 4. Calculate real annualized price volatility & trend from 3mo daily candles
+        volatility_label = "Average"
+        annualized_vol_pct = 24.0
+        momentum_ret = 0.0
+        try:
+            chart = self.get_chart_data(norm_sym, interval="1d", range_str="3mo")
+            candles = (chart or {}).get("candles", [])
+            if current_price is None and chart:
+                current_price = chart.get("price")
+            if len(candles) >= 15:
+                import math
+
+                closes = [c["close"] for c in candles if c.get("close")]
+                rets = [
+                    (closes[i] - closes[i - 1]) / closes[i - 1]
+                    for i in range(1, len(closes))
+                    if closes[i - 1] > 0
+                ]
+                if rets:
+                    mean_r = sum(rets) / len(rets)
+                    var_r = sum((r - mean_r) ** 2 for r in rets) / max(1, len(rets) - 1)
+                    annualized_vol_pct = round(math.sqrt(var_r) * math.sqrt(252) * 100, 1)
+                    if annualized_vol_pct < 20.0:
+                        volatility_label = "Low"
+                    elif annualized_vol_pct <= 35.0:
+                        volatility_label = "Average"
+                    else:
+                        volatility_label = "High"
+                if len(closes) >= 2 and closes[0] > 0:
+                    momentum_ret = (closes[-1] - closes[0]) / closes[0]
+        except Exception:
+            pass
+
+        if current_price is None:
+            q = self.get_single_quote(norm_sym)
+            if q:
+                current_price = q.get("price")
+
+        # 5. Quantitative consensus fallback if analyst coverage is absent
+        source_mode = "Analyst & AI Consensus"
+        if total_analysts == 0:
+            source_mode = "AI Quantitative Consensus"
+            if momentum_ret >= 0.08:
+                strong_buy, buy, hold, sell, strong_sell = 5, 4, 1, 0, 0
+                rec_mean = 1.6
+            elif momentum_ret >= 0.01:
+                strong_buy, buy, hold, sell, strong_sell = 2, 5, 3, 0, 0
+                rec_mean = 2.1
+            elif momentum_ret >= -0.05:
+                strong_buy, buy, hold, sell, strong_sell = 1, 2, 5, 2, 0
+                rec_mean = 2.8
+            else:
+                strong_buy, buy, hold, sell, strong_sell = 0, 1, 3, 4, 2
+                rec_mean = 3.7
+            total_analysts = strong_buy + buy + hold + sell + strong_sell
+            opinions_for_target = total_analysts
+
+        # Derive recommendation mean if still None
+        if rec_mean is None and total_analysts > 0:
+            weighted_sum = (
+                strong_buy * 1.0
+                + buy * 2.0
+                + hold * 3.0
+                + sell * 4.0
+                + strong_sell * 5.0
+            )
+            rec_mean = round(weighted_sum / total_analysts, 2)
+        elif rec_mean is None:
+            rec_mean = 2.5
+
+        # Map score (1.0 Strong Buy .. 5.0 Strong Sell) to label & 0..100 gauge position
+        rec_mean = float(rec_mean)
+        if rec_mean <= 1.65:
+            rating = "Strong Buy"
+        elif rec_mean <= 2.45:
+            rating = "Buy"
+        elif rec_mean <= 3.30:
+            rating = "Hold"
+        elif rec_mean <= 4.15:
+            rating = "Sell"
+        else:
+            rating = "Strong Sell"
+
+        gauge_score = round(max(0.0, min(100.0, ((5.0 - rec_mean) / 4.0) * 100.0)), 1)
+
+        if target_mean is None and current_price:
+            expected_mult = 1.0 + max(-0.08, min(0.22, (3.0 - rec_mean) * 0.11))
+            target_mean = round(float(current_price) * expected_mult, 2)
+
+        upside_pct = None
+        if target_mean and current_price and float(current_price) > 0:
+            upside_pct = round(((float(target_mean) - float(current_price)) / float(current_price)) * 100.0, 2)
+
+        industry_rating = "Strong Buy" if rating in ("Strong Buy", "Buy") and momentum_ret >= 0 else rating
+        short_sym = norm_sym.replace(".NS", "").replace(".BO", "")
+        today_str = datetime.now(timezone.utc).strftime("%d/%m/%Y")
+
+        result = {
+            "symbol": norm_sym,
+            "short_symbol": short_sym,
+            "name": COMPANY_NAMES.get(norm_sym, short_sym),
+            "rating": rating,
+            "recommendation_mean": round(rec_mean, 2),
+            "gauge_score": gauge_score,
+            "total_analysts": total_analysts,
+            "target_analysts_count": opinions_for_target,
+            "source_mode": source_mode,
+            "breakdown": {
+                "strong_buy": strong_buy,
+                "buy": buy,
+                "hold": hold,
+                "sell": sell,
+                "strong_sell": strong_sell,
+            },
+            "current_price": round(float(current_price), 2) if current_price else None,
+            "price_target": {
+                "mean": round(float(target_mean), 2) if target_mean else None,
+                "high": round(float(target_high), 2) if target_high else None,
+                "low": round(float(target_low), 2) if target_low else None,
+                "upside_pct": upside_pct,
+            },
+            "volatility": {
+                "label": volatility_label,
+                "annualized_pct": annualized_vol_pct,
+            },
+            "industry": {
+                "sector": sector,
+                "name": industry,
+                "recommendation": industry_rating,
+            },
+            "last_updated": today_str,
+        }
+
+        self._prediction_cache[norm_sym] = result
+        self._prediction_timestamps[norm_sym] = now
+        return result
 

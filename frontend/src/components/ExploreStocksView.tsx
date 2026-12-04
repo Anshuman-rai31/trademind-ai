@@ -38,7 +38,7 @@ export const ExploreStocksView: React.FC = () => {
   return (
     <div className="space-y-5 flex flex-col">
       {/* Header & Filter Card */}
-      <div className="bg-white p-5 rounded-[24px] border border-[#E6ECF2] shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="bg-white p-5 rounded-[24px] border border-[#CBD5E1] shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h2 className="text-base font-bold text-slate-900">Explore Securities Universe</h2>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -71,7 +71,7 @@ export const ExploreStocksView: React.FC = () => {
       )}
 
       {/* Table Card */}
-      <div className="bg-white rounded-[24px] border border-[#E6ECF2] overflow-hidden shadow-sm flex flex-col">
+      <div className="bg-white rounded-[24px] border border-[#CBD5E1] overflow-hidden shadow-sm flex flex-col">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs font-mono">
             <thead className="bg-[#F8FAFC] text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-100">
@@ -166,7 +166,7 @@ export const ExploreStocksView: React.FC = () => {
           </table>
         </div>
 
-        <div className="p-3.5 bg-[#F8FAFC] border-t border-[#E6ECF2] flex justify-between items-center text-xs text-slate-500 font-sans">
+        <div className="p-3.5 bg-[#F8FAFC] border-t border-[#CBD5E1] flex justify-between items-center text-xs text-slate-500 font-sans">
           <span>Showing {filteredStocks.length} of {stocks.length} equities</span>
           <span className="font-mono text-[11px] text-slate-500">Simulated tick precision: 0.05 INR</span>
         </div>

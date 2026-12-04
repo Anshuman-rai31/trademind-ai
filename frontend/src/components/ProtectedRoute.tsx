@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { AuthPage } from './AuthPage';
+import { LandingPage } from './LandingPage';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -9,6 +10,13 @@ interface ProtectedRouteProps {
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
+  const [unauthView, setUnauthView] = useState<'landing' | 'login' | 'register'>('landing');
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setUnauthView('landing');
+    }
+  }, [isAuthenticated]);
 
   if (loading) {
     return (
@@ -22,7 +30,21 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   }
 
   if (!isAuthenticated) {
-    return <AuthPage />;
+    if (unauthView === 'landing') {
+      return (
+        <LandingPage
+          onLoginClick={() => setUnauthView('login')}
+          onRegisterClick={() => setUnauthView('register')}
+        />
+      );
+    }
+
+    return (
+      <AuthPage
+        initialMode={unauthView}
+        onBackToLanding={() => setUnauthView('landing')}
+      />
+    );
   }
 
   return <>{children}</>;

@@ -110,7 +110,7 @@ export const Header: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowWalletModal(true)}
-            className="w-[52px] h-[52px] rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 hover:border-emerald-400 flex items-center justify-center shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer"
+            className="w-[52px] h-[52px] rounded-2xl bg-white hover:bg-slate-50 border border-[#CBD5E1] hover:border-emerald-500 flex items-center justify-center shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer"
             title="Trading Wallet — Click to Add Funds & Manage Balance"
             aria-label="Trading Wallet"
           >

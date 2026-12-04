@@ -11,11 +11,11 @@ import { StockBucketsView } from './components/StockBucketsView';
 import { PortfoliosView } from './components/PortfoliosView';
 import { PaperTradingView } from './components/PaperTradingView';
 import { SignalsView } from './components/SignalsView';
-import { Shield, MailCheck, RefreshCw } from 'lucide-react';
+import { Shield, MailCheck, RefreshCw, AlertTriangle, CheckCircle2 } from 'lucide-react';
 
 const DashboardContent: React.FC = () => {
   const { activeTab, selectedStock, setSelectedStock } = useTrading();
-  const { user, emailVerified, resendVerificationEmail, refreshSession } = useAuth();
+  const { user, syncedUser, syncing, backendSyncWarning, emailVerified, resendVerificationEmail, refreshSession } = useAuth();
   const [verifyFeedback, setVerifyFeedback] = useState<string | null>(null);
   const [resending, setResending] = useState(false);
 
@@ -33,13 +33,33 @@ const DashboardContent: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#518f9e] p-3 sm:p-4 md:p-5 flex gap-3 sm:gap-4 md:gap-5 font-sans antialiased text-slate-900">
-      {/* Slim vertical sidebar rail */}
+    <div className="min-h-screen w-full bg-[#EEF2F6] flex font-sans antialiased text-slate-900">
+      {/* Collapsible vertical sidebar on natural canvas */}
       <Sidebar />
 
-      {/* Main content wrapped in large clean card */}
-      <main className="flex-1 bg-white rounded-[32px] p-4 sm:p-6 md:p-7 shadow-2xl shadow-slate-950/20 border border-white/60 flex flex-col min-w-0 relative">
+      {/* Full-bleed dashboard workspace on natural canvas */}
+      <main className="flex-1 bg-[#EEF2F6] p-4 sm:p-6 md:p-7 flex flex-col min-w-0 relative">
         <Header />
+
+        {backendSyncWarning && (
+          <div className="mb-3 px-4 py-2.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+              <span>
+                <strong>Backend Auth Verification Warning:</strong> {backendSyncWarning}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => refreshSession()}
+              disabled={syncing}
+              className="px-3 py-1 rounded-xl bg-rose-900 text-white font-semibold hover:bg-rose-800 disabled:opacity-50 transition flex items-center gap-1 cursor-pointer"
+            >
+              <RefreshCw className={`w-3 h-3 ${syncing ? 'animate-spin' : ''}`} />
+              <span>Retry Verify</span>
+            </button>
+          </div>
+        )}
 
         {user && !emailVerified && (
           <div className="mb-3 px-4 py-2.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex flex-wrap items-center justify-between gap-2">
@@ -80,15 +100,24 @@ const DashboardContent: React.FC = () => {
           {activeTab === 'signals' && <SignalsView />}
         </div>
 
-        <footer className="mt-8 pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-400 gap-2">
+        <footer className="mt-8 pt-4 border-t border-slate-300/80 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-500 gap-2">
           <div className="flex items-center gap-1.5">
             <Shield className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             <span>
               TradeMind quantitative trading &amp; simulation platform. Real-time NSE data &amp; institutional PPO alpha strategy engine.
             </span>
           </div>
-          <div className="font-mono text-slate-500">
-            {user?.email ? `${user.email} • ` : ''}Quantitative Research • Risk Management • Simulated Execution
+          <div className="font-mono text-slate-500 flex items-center gap-1.5">
+            {syncedUser?.synced && (
+              <span className="inline-flex items-center gap-1 text-emerald-600 font-semibold">
+                <CheckCircle2 className="w-3 h-3" />
+                Auth Verified
+              </span>
+            )}
+            <span>
+              {syncedUser?.synced && user?.email ? '• ' : ''}
+              {user?.email ? `${user.email} • ` : ''}Quantitative Research • Risk Management • Simulated Execution
+            </span>
           </div>
         </footer>
       </main>

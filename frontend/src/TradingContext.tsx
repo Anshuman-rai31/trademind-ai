@@ -645,10 +645,10 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        console.warn('Backend delete returned warning:', data?.error?.message);
+        // Fallback handled locally
       }
-    } catch (e) {
-      console.warn('Backend delete error, removing locally:', e);
+    } catch {
+      // Fallback handled locally
     }
 
     // Update local state
@@ -935,12 +935,11 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
             message: `Rebalanced ${targetPort.name} via ${returnedMode}: ${tradesCount} order(s) filled in backend.`,
           };
         } else if (d.error?.message) {
-          // If backend returned business logic message
-          console.warn('Backend rebalance message:', d.error.message);
+          // Fallback to client execution engine
         }
       }
-    } catch (e) {
-      console.warn('Backend rebalance fetch error, using client execution engine:', e);
+    } catch {
+      // Fallback to client execution engine
     }
 
     // 2. Client-side rebalance simulation engine fallback
@@ -1072,8 +1071,8 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
           };
         }
       }
-    } catch (e) {
-      console.warn('Risk check failed:', e);
+    } catch {
+      // Ignore network failure and return error status
     }
     return { success: false, message: 'Failed to communicate with risk protection engine.' };
   };
@@ -1089,8 +1088,8 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
           return { success: true, data: d.data };
         }
       }
-    } catch (e) {
-      console.warn('Analytics fetch failed:', e);
+    } catch {
+      // Ignore network failure and return error status
     }
     return { success: false, message: 'Failed to compute portfolio analytics.' };
   };
@@ -1113,8 +1112,8 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ amount }),
         });
-      } catch (err) {
-        console.warn('Backend deposit sync failed:', err);
+      } catch {
+        // Local wallet balance remains updated
       }
 
       setPortfolios((prev) =>
@@ -1157,8 +1156,8 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ amount }),
       });
-    } catch (err) {
-      console.warn('Backend transfer sync failed:', err);
+    } catch {
+      // Local wallet balance remains updated
     }
 
     setPortfolios((prev) =>

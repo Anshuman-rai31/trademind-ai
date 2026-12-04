@@ -443,4 +443,22 @@ def get_live_chart_data(symbol: str):
     return api_response(data=chart)
 
 
+@api_bp.route("/realtime/prediction/<symbol>", methods=["GET"])
+def get_stock_prediction(symbol: str):
+    """Retrieve analyst & AI consensus prediction, price targets, and volatility for a symbol."""
+    force_refresh = request.args.get("refresh", "").lower() in ("true", "1", "yes")
+    from ...services.yahoo_finance_service import YahooFinanceService
+    yf = YahooFinanceService.get_instance()
+    prediction = yf.get_analyst_prediction(symbol=symbol, force_refresh=force_refresh)
+
+    if not prediction:
+        return api_error(
+            message=f"Could not generate prediction for '{symbol}'.",
+            code="PREDICTION_UNAVAILABLE",
+            status_code=404,
+        )
+
+    return api_response(data=prediction)
+
+
 

@@ -7,11 +7,40 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional, Tuple
 
-from flask import Blueprint, Response, jsonify, request
+from flask import Blueprint, Response, current_app, g, jsonify, request
 
+from ...auth.decorators import extract_bearer_token
+from ...auth.firebase_auth import AuthVerificationError, verify_firebase_token
 from ...db import safe_serialize
 
 api_bp = Blueprint("api_v1", __name__, url_prefix="/api/v1")
+
+
+@api_bp.before_request
+def enforce_api_authentication():
+    """Verify Firebase Bearer ID tokens across API v1 routes when auth is required or supplied."""
+    if request.method == "OPTIONS":
+        return None
+
+    # Liveness probe stays public; /auth/sync enforces @require_auth itself
+    if request.path in ("/api/v1/health", "/api/v1/auth/sync"):
+        return None
+
+    auth_header = request.headers.get("Authorization")
+    auth_required = bool(current_app.config.get("API_AUTH_REQUIRED", False))
+
+    if auth_required or auth_header:
+        try:
+            token = extract_bearer_token()
+            claims = verify_firebase_token(token)
+        except AuthVerificationError as exc:
+            return api_error(message=exc.message, code=exc.code, status_code=exc.status_code)
+
+        g.firebase_uid = claims["uid"]
+        g.firebase_claims = claims
+        g.auth_token = token
+
+    return None
 
 
 def api_response(

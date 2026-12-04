@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useTrading } from '../TradingContext';
 import { LiveStockChartDashboard } from './LiveStockChartDashboard';
+import { AnalystPredictionCard } from './AnalystPredictionCard';
 
 export const OverviewView: React.FC = () => {
   const {
@@ -22,6 +23,7 @@ export const OverviewView: React.FC = () => {
     setSelectedStock,
     setActiveTab,
   } = useTrading();
+  const [chartSymbol, setChartSymbol] = useState<string>('RELIANCE.NS');
 
   const renderSparkline = (points: string, isUp: boolean) => (
     <svg className="w-16 h-6 overflow-visible" viewBox="0 0 80 28" fill="none">
@@ -80,7 +82,7 @@ export const OverviewView: React.FC = () => {
       {/* Top Row: 3 High-Value Institutional Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         {/* Card 1: Total Portfolio NAV & PnL */}
-        <div className="hero-card-gradient rounded-[26px] p-5 sm:p-6 flex flex-col justify-between border border-slate-200/50 relative overflow-hidden shadow-sm min-h-[230px]">
+        <div className="hero-card-gradient rounded-[26px] p-5 sm:p-6 flex flex-col justify-between border border-[#CBD5E1] relative overflow-hidden shadow-sm min-h-[230px]">
           <div>
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-500 tracking-wide uppercase">
@@ -130,7 +132,7 @@ export const OverviewView: React.FC = () => {
         </div>
 
         {/* Card 2: Real Capital Allocation & Holdings */}
-        <div className="bg-white rounded-[26px] p-5 sm:p-6 border border-[#E6ECF2] shadow-sm flex flex-col justify-between min-h-[230px]">
+        <div className="bg-white rounded-[26px] p-5 sm:p-6 border border-[#CBD5E1] shadow-sm flex flex-col justify-between min-h-[230px]">
           <div>
             <div className="flex items-center justify-between pb-1">
               <h3 className="text-xs font-bold text-slate-800 tracking-wide uppercase flex items-center gap-1.5">
@@ -189,7 +191,7 @@ export const OverviewView: React.FC = () => {
         </div>
 
         {/* Card 3: Live Market Watchlist */}
-        <div className="bg-white rounded-[26px] p-5 border border-[#E6ECF2] flex flex-col justify-between shadow-sm min-h-[230px]">
+        <div className="bg-white rounded-[26px] p-5 border border-[#CBD5E1] flex flex-col justify-between shadow-sm min-h-[230px]">
           <div className="flex items-center justify-between pb-1">
             <h3 className="text-xs font-bold text-slate-800 tracking-wide uppercase flex items-center gap-1.5">
               <Activity className="w-3.5 h-3.5 text-emerald-600" />
@@ -247,9 +249,14 @@ export const OverviewView: React.FC = () => {
         </div>
       </div>
 
-      {/* Full-Width Live Market Candlestick & Technical Indicator Dashboard */}
-      <div className="w-full">
-        <LiveStockChartDashboard />
+      {/* Live Market Candlestick & AI/Analyst Prediction Row */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+        <div className="xl:col-span-8 min-w-0">
+          <LiveStockChartDashboard onSymbolChange={setChartSymbol} />
+        </div>
+        <div className="xl:col-span-4 min-w-0 flex flex-col">
+          <AnalystPredictionCard symbol={chartSymbol} />
+        </div>
       </div>
     </div>
   );
