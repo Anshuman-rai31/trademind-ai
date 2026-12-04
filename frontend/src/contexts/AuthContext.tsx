@@ -11,7 +11,7 @@ import {
   type User,
 } from 'firebase/auth';
 import { auth, googleProvider, isFirebaseConfigured } from '../firebase';
-import { apiFetch } from '../api/client';
+import { apiFetch, getApiBaseUrl } from '../api/client';
 
 export interface SyncedUserProfile {
   uid: string;
@@ -103,6 +103,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           Authorization: `Bearer ${token}`,
         },
       });
+      const contentType = res.headers.get('content-type') || '';
+      if (contentType.includes('text/html')) {
+        setBackendSyncWarning(
+          `Backend API URL is not configured for ${window.location.origin}. Set VITE_API_BASE_URL to your Render backend URL in Vercel and redeploy.`
+        );
+        return;
+      }
       if (res.ok) {
         const json = await res.json();
         if (json?.success && json?.data) {
@@ -112,10 +119,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       const errBody = await res.json().catch(() => null);
       setBackendSyncWarning(
-        errBody?.error?.message || 'Backend session verification returned a non-OK status.'
+        errBody?.error?.message || `Backend session verification returned status ${res.status}.`
       );
     } catch {
-      setBackendSyncWarning('Unable to reach backend verification service right now.');
+      const apiBase = getApiBaseUrl();
+      setBackendSyncWarning(
+        apiBase
+          ? `Cannot connect to backend (${apiBase}). Verify Render is live and CORS_ORIGINS includes ${window.location.origin}.`
+          : `Unable to reach backend (${window.location.origin}). Set VITE_API_BASE_URL to your Render URL in Vercel and redeploy.`
+      );
     } finally {
       setSyncing(false);
     }

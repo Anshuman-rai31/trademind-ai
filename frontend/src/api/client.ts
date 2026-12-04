@@ -2,6 +2,10 @@ import { auth } from '../firebase';
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
 
+export function getApiBaseUrl(): string {
+  return API_BASE_URL;
+}
+
 export function resolveApiUrl(input: RequestInfo | URL): RequestInfo | URL {
   if (typeof input === 'string' && input.startsWith('/') && API_BASE_URL) {
     return `${API_BASE_URL}${input}`;

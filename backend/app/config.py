@@ -29,7 +29,16 @@ def _build_engine_options(db_uri: str) -> dict:
 
 
 def _parse_cors_origins(raw: str) -> list[str]:
-    return [origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip()]
+    origins: list[str] = []
+    for entry in raw.split(","):
+        cleaned = entry.strip().rstrip("/")
+        if not cleaned:
+            continue
+        if cleaned == "*" or cleaned.startswith("http://") or cleaned.startswith("https://"):
+            origins.append(cleaned)
+        else:
+            origins.append(f"https://{cleaned}")
+    return origins
 
 
 class Config:
