@@ -13,28 +13,42 @@ INSTANCE_DIR = PROJECT_ROOT / "instance"
 load_dotenv(PROJECT_ROOT / ".env", override=False)
 
 
+def _resolve_database_uri() -> str:
+    raw = os.environ.get("DATABASE_URL", "").strip()
+    if raw:
+        if raw.startswith("postgres://"):
+            return "postgresql://" + raw[len("postgres://"):]
+        return raw
+    return f"sqlite:///{INSTANCE_DIR / 'trademind.db'}"
+
+
+def _build_engine_options(db_uri: str) -> dict:
+    if db_uri.startswith("sqlite"):
+        return {"connect_args": {"check_same_thread": False}}
+    return {"pool_pre_ping": True}
+
+
+def _parse_cors_origins(raw: str) -> list[str]:
+    return [origin.strip() for origin in raw.split(",") if origin.strip()]
+
+
 class Config:
     """Base configuration for TradeMind."""
     SECRET_KEY = os.environ.get("SECRET_KEY", "trademind-dev-secret-key-change-in-production")
-    
-    # SQLite Database Configuration (stored in instance/)
-    SQLALCHEMY_DATABASE_URI = os.environ.get(
-        "DATABASE_URL",
-        f"sqlite:///{INSTANCE_DIR / 'trademind.db'}"
-    )
+
+    # Database Configuration (defaults to SQLite in instance/, supports PostgreSQL via DATABASE_URL)
+    SQLALCHEMY_DATABASE_URI = _resolve_database_uri()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    SQLALCHEMY_ENGINE_OPTIONS = {
-        "connect_args": {"check_same_thread": False},
-    }
-    
+    SQLALCHEMY_ENGINE_OPTIONS = _build_engine_options(SQLALCHEMY_DATABASE_URI)
+
     # API & Platform Metadata
     APP_NAME = "TradeMind"
     APP_VERSION = "0.1.0"
     PHASE = "Phase 9: Flask API & Database Integration"
     API_PREFIX = "/api/v1"
-    
+
     # CORS Configuration
-    CORS_ORIGINS = os.environ.get("CORS_ORIGINS", "*").split(",")
+    CORS_ORIGINS = _parse_cors_origins(os.environ.get("CORS_ORIGINS", "*"))
     
     # Background Worker Limits
     MAX_BACKTEST_WORKERS = int(os.environ.get("MAX_BACKTEST_WORKERS", "2"))
@@ -58,8 +72,14 @@ class Config:
     # Firebase Authentication Configuration (Phase 2)
     FIREBASE_PROJECT_ID = os.environ.get("FIREBASE_PROJECT_ID", "trademind-7ad93")
     FIREBASE_CREDENTIALS_PATH = os.environ.get("FIREBASE_CREDENTIALS_PATH")
+    FIREBASE_CREDENTIALS_JSON = os.environ.get("FIREBASE_CREDENTIALS_JSON")
     FIREBASE_CHECK_REVOKED = os.environ.get("FIREBASE_CHECK_REVOKED", "true").lower() in ("1", "true", "yes")
-    _default_api_auth = "true" if (FIREBASE_CREDENTIALS_PATH or os.environ.get("GOOGLE_APPLICATION_CREDENTIALS") or FIREBASE_PROJECT_ID) else "false"
+    _default_api_auth = "true" if (
+        FIREBASE_CREDENTIALS_PATH
+        or FIREBASE_CREDENTIALS_JSON
+        or os.environ.get("GOOGLE_APPLICATION_CREDENTIALS")
+        or FIREBASE_PROJECT_ID
+    ) else "false"
     API_AUTH_REQUIRED = os.environ.get("API_AUTH_REQUIRED", _default_api_auth).lower() in ("1", "true", "yes")
 
 
@@ -91,7 +111,7 @@ class ProductionConfig(Config):
     API_AUTH_REQUIRED = True
     # Ensure a robust secret key in production
     SECRET_KEY = os.environ.get("SECRET_KEY")
-    CORS_ORIGINS = os.environ.get("CORS_ORIGINS", "").split(",") if os.environ.get("CORS_ORIGINS") else []
+    CORS_ORIGINS = _parse_cors_origins(os.environ.get("CORS_ORIGINS", ""))
 
 
 config_by_name = {

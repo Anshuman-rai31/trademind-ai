@@ -84,14 +84,21 @@ export const Header: React.FC = () => {
               <select
                 value={activePortfolioId}
                 onChange={(e) => setActivePortfolioId(e.target.value)}
-                className="bg-transparent font-mono font-bold text-slate-200 pr-1 focus:outline-none cursor-pointer text-xs"
+                disabled={portfolios.length === 0}
+                className="bg-transparent font-mono font-bold text-slate-200 pr-1 focus:outline-none cursor-pointer text-xs disabled:opacity-60"
                 title="Select Active Portfolio"
               >
-                {portfolios.map((p) => (
-                  <option key={p.id} value={p.id} className="bg-slate-900 text-white">
-                    {p.name} (₹{p.totalValue.toLocaleString('en-IN', { maximumFractionDigits: 0 })})
+                {portfolios.length === 0 ? (
+                  <option value="" className="bg-slate-900 text-slate-300">
+                    No Portfolio Yet
                   </option>
-                ))}
+                ) : (
+                  portfolios.map((p) => (
+                    <option key={p.id} value={p.id} className="bg-slate-900 text-white">
+                      {p.name} (₹{p.totalValue.toLocaleString('en-IN', { maximumFractionDigits: 0 })})
+                    </option>
+                  ))
+                )}
               </select>
             </div>
 

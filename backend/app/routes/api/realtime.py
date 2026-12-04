@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from flask import current_app, request
 
+from ...auth import get_effective_user_id
 from ...data.validator import validate_symbol
 from ...realtime.manager import RealtimeMarketDataManager
 from ...realtime.models import ProviderConfig
@@ -204,12 +205,13 @@ def unsubscribe_instruments():
 
 @api_bp.route("/realtime/sync-portfolio", methods=["POST"])
 def sync_portfolio_subscriptions():
-    """Synchronize real-time market data subscriptions to match a portfolio's stock bucket."""
+    """Synchronize real-time market data subscriptions to match a user-owned portfolio's stock bucket."""
     payload = request.get_json(silent=True) or {}
     portfolio_name = payload.get("portfolio") or payload.get("name") or "default"
+    uid = get_effective_user_id()
 
     trading_service = TradingPipelineService()
-    portfolio = trading_service.get_portfolio(portfolio_name)
+    portfolio = trading_service.get_portfolio(portfolio_name, user_id=uid)
     if not portfolio:
         return api_error(message=f"Portfolio '{portfolio_name}' not found.", code="NOT_FOUND", status_code=404)
 
@@ -459,6 +461,38 @@ def get_stock_prediction(symbol: str):
         )
 
     return api_response(data=prediction)
+
+
+@api_bp.route("/realtime/profile/<symbol>", methods=["GET"])
+def get_stock_profile(symbol: str):
+    """Retrieve live quote, 30-day OHLCV history, computed technicals, and fundamentals."""
+    force_refresh = request.args.get("refresh", "").lower() in ("true", "1", "yes")
+    from ...services.yahoo_finance_service import YahooFinanceService
+
+    yf = YahooFinanceService.get_instance()
+    profile = yf.get_stock_profile(symbol=symbol, force_refresh=force_refresh)
+    if not profile:
+        return api_error(
+            message=f"Could not retrieve live profile for '{symbol}'.",
+            code="PROFILE_UNAVAILABLE",
+            status_code=404,
+        )
+    return api_response(data=profile)
+
+
+@api_bp.route("/realtime/universe", methods=["GET"])
+def get_live_universe():
+    """Retrieve live prices, technical indicators, fundamentals, and sparkline history for NSE stocks."""
+    symbols_param = request.args.get("symbols")
+    symbols = [s.strip().upper() for s in symbols_param.split(",") if s.strip()] if symbols_param else None
+    force_refresh = request.args.get("refresh", "").lower() in ("true", "1", "yes")
+
+    from ...services.yahoo_finance_service import YahooFinanceService
+
+    yf = YahooFinanceService.get_instance()
+    universe = yf.get_universe_snapshots(symbols=symbols, force_refresh=force_refresh)
+    return api_response(data={"count": len(universe), "stocks": universe})
+
 
 
 

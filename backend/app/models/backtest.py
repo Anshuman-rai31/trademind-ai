@@ -16,6 +16,7 @@ class BacktestRun(db.Model):
     __tablename__ = "backtest_runs"
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    user_id = db.Column(db.String(128), index=True, default="default_user", nullable=False)
     name = db.Column(db.String(128), nullable=False)
     symbol = db.Column(db.String(32), index=True, nullable=False)
     strategy_type = db.Column(db.String(64), index=True, nullable=False)
@@ -52,6 +53,7 @@ class BacktestRun(db.Model):
         """Convert backtest run to dictionary."""
         data: Dict[str, Any] = {
             "id": self.id,
+            "user_id": self.user_id,
             "name": self.name,
             "symbol": self.symbol,
             "strategy_type": self.strategy_type,

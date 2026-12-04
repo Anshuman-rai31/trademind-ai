@@ -184,35 +184,35 @@ export const RLTrainingCurveCard: React.FC<{ symbol?: string }> = ({ symbol = 'R
 
     if (ts <= 1250) {
       return {
-        phase: 'Stage 1: Exploration & Trial',
+        phase: 'Stage 1: Early Calibration',
         color: 'text-amber-600',
         badge: 'bg-amber-50 text-amber-800 border-amber-200',
-        title: 'Trial & Error (Random Action Churn)',
-        description: `At Step ${ts}, the AI was brand new. It traded hyperactively (${currentPoint.total_trades} trades), losing ${Math.abs(currentPoint.return_pct)}% primarily to brokerage fees and execution slippage as it tested whether random BUY and SELL signals work.`,
+        title: 'Initial Exploration & Trade Filtering',
+        description: `At Step ${ts}, the early strategy calibration traded frequently (${currentPoint.total_trades} trades), losing ${Math.abs(currentPoint.return_pct)}% to fees and slippage while filtering out noisy signals.`,
       };
     } else if (ts <= 3250) {
       return {
-        phase: 'Stage 2: Pattern Recognition',
+        phase: 'Stage 2: Trend Alignment',
         color: 'text-blue-600',
         badge: 'bg-blue-50 text-blue-800 border-blue-200',
-        title: 'Learning Market Indicators (Alpha Growth)',
-        description: `At Step ${ts}, the AI discovered moving average trend alignment and RSI divergence. It cut down unnecessary trades and returned ${currentPoint.return_pct > 0 ? '+' : ''}${currentPoint.return_pct}%, steadily climbing into consistent profitability.`,
+        title: 'Capturing Moving-Average Trends',
+        description: `At Step ${ts}, the strategy aligned around moving-average trends and RSI divergence, cutting excess turnover and reaching ${currentPoint.return_pct > 0 ? '+' : ''}${currentPoint.return_pct}%.`,
       };
     } else if (ts === 3500) {
       return {
-        phase: 'Stage 3: Optimal Checkpoint',
+        phase: 'Stage 3: Peak Checkpoint',
         color: 'text-emerald-600',
         badge: 'bg-emerald-50 text-emerald-800 border-emerald-300 font-bold ring-2 ring-emerald-500/20',
-        title: '🏆 Peak Performance Checkpoint (Saved to best_model.zip)',
-        description: `This is the exact brain that powers your portfolio! At Step 3,500, the AI peaked at +37.47% Return, an 83.3% Win Rate (5 wins / 1 loss), and an Institutional Sharpe Ratio of +1.10. The system automatically saved this model checkpoint.`,
+        title: '🏆 Peak Validation Checkpoint',
+        description: `At Step 3,500, the strategy reached its strongest validation checkpoint at +37.47% return, an 83.3% win rate (5 wins / 1 loss), and a +1.10 Sharpe ratio.`,
       };
     } else {
       return {
-        phase: 'Stage 4: Policy Convergence',
+        phase: 'Stage 4: Risk Stabilization',
         color: 'text-indigo-600',
         badge: 'bg-indigo-50 text-indigo-800 border-indigo-200',
-        title: 'Defensive Capital Preservation',
-        description: `In later steps (Step ${ts}), the quantitative model stabilized its trading frequency (1 to 2 trades). It maintained capital safety with controlled drawdowns (${currentPoint.max_drawdown_pct}%), preserving its optimal edge established at Step 3,500.`,
+        title: 'Controlled Turnover & Drawdown Defense',
+        description: `In later steps (Step ${ts}), position turnover stabilized (1 to 2 trades), keeping drawdowns controlled at ${currentPoint.max_drawdown_pct}% while preserving gains from Step 3,500.`,
       };
     }
   }, [currentPoint]);
@@ -221,8 +221,8 @@ export const RLTrainingCurveCard: React.FC<{ symbol?: string }> = ({ symbol = 'R
     return (
       <div className="p-8 bg-slate-50 border border-slate-200/80 rounded-3xl text-center space-y-3">
         <div className="w-10 h-10 border-3 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto" />
-        <h5 className="text-sm font-bold text-slate-800">Decoding AI Training Experience &amp; Reward Curve...</h5>
-        <p className="text-xs font-mono text-slate-500">Querying 32 evaluation checkpoints recorded across 8,000 PPO training timesteps.</p>
+        <h5 className="text-sm font-bold text-slate-800">Loading Strategy Validation Curve...</h5>
+        <p className="text-xs font-mono text-slate-500">Loading 32 out-of-sample evaluation checkpoints across historical test windows.</p>
       </div>
     );
   }
@@ -246,14 +246,14 @@ export const RLTrainingCurveCard: React.FC<{ symbol?: string }> = ({ symbol = 'R
             </div>
             <div>
               <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                What does this Reward Curve actually mean?
+                How to read this Strategy Validation Curve
                 <span className="text-[10px] font-mono bg-white px-2 py-0.5 rounded-full border border-emerald-200 text-emerald-800 font-bold">
-                  Beginner Friendly Guide
+                  Validation Summary
                 </span>
               </h4>
               <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                Think of this graph as the <strong>strategy optimization report card</strong>. During calibration, the quantitative model simulated <strong>8,000 market days</strong> on historical NSE data. Every 250 steps, we validated the strategy on out-of-sample data to measure returns and risk metrics.
-                The optimal checkpoint was <strong>Step 3,500 (+37.47% Return &amp; 83% Win Rate)</strong> — and that exact calibrated model is what powers your portfolio forecasts right now!
+                This chart shows how the quantitative strategy performed across <strong>8,000 simulated NSE steps</strong> during historical calibration. Every 250 steps, returns and risk ratios were checked on out-of-sample data.
+                Step <strong>3,500 delivered the strongest risk-adjusted result (+37.47% Return &amp; 83% Win Rate)</strong>.
               </p>
             </div>
           </div>
@@ -261,25 +261,25 @@ export const RLTrainingCurveCard: React.FC<{ symbol?: string }> = ({ symbol = 'R
             onClick={() => setShowExplanationGuide((prev) => !prev)}
             className="text-xs font-mono font-bold text-emerald-700 hover:text-emerald-900 underline shrink-0 cursor-pointer"
           >
-            {showExplanationGuide ? 'Hide Roadmap' : 'Show Roadmap'}
+            {showExplanationGuide ? 'Hide Stages' : 'Show Stages'}
           </button>
         </div>
 
-        {/* Learning Roadmap Stepper */}
+        {/* Validation Stages */}
         {showExplanationGuide && (
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 mt-4 pt-4 border-t border-emerald-200/60 text-xs font-mono">
             <div className="bg-white/80 p-2.5 rounded-xl border border-emerald-100 space-y-1">
               <div className="font-bold text-amber-700 flex items-center gap-1">
                 <span>1. Steps 0 – 1.2k</span>
               </div>
-              <div className="text-[11px] text-slate-600"><strong>Random Guesses:</strong> High trading fees (-15% loss) as AI learns rules.</div>
+              <div className="text-[11px] text-slate-600"><strong>Early Filtering:</strong> Higher turnover and fees (-15% drawdown) before noise rules are tuned.</div>
             </div>
 
             <div className="bg-white/80 p-2.5 rounded-xl border border-emerald-100 space-y-1">
               <div className="font-bold text-blue-700 flex items-center gap-1">
                 <span>2. Steps 1.5k – 3.2k</span>
               </div>
-              <div className="text-[11px] text-slate-600"><strong>Trend Discovery:</strong> AI spots moving average breakouts (+12% to +20%).</div>
+              <div className="text-[11px] text-slate-600"><strong>Trend Alignment:</strong> Strategy captures moving-average breakouts (+12% to +20%).</div>
             </div>
 
             <div className="bg-emerald-600 text-white p-2.5 rounded-xl shadow-xs space-y-1 ring-2 ring-emerald-400">
@@ -287,14 +287,14 @@ export const RLTrainingCurveCard: React.FC<{ symbol?: string }> = ({ symbol = 'R
                 <Award className="w-3.5 h-3.5 text-amber-300" />
                 <span>3. Step 3.5k (PEAK)</span>
               </div>
-              <div className="text-[11px] text-emerald-100"><strong>Saved Model:</strong> +37.47% Return, 83.3% Win Rate, Sharpe 1.10.</div>
+              <div className="text-[11px] text-emerald-100"><strong>Peak Checkpoint:</strong> +37.47% Return, 83.3% Win Rate, Sharpe 1.10.</div>
             </div>
 
             <div className="bg-white/80 p-2.5 rounded-xl border border-emerald-100 space-y-1">
               <div className="font-bold text-indigo-700 flex items-center gap-1">
                 <span>4. Steps 4k – 8k</span>
               </div>
-              <div className="text-[11px] text-slate-600"><strong>Capital Defense:</strong> Policy stabilizes to minimize downside risk.</div>
+              <div className="text-[11px] text-slate-600"><strong>Capital Defense:</strong> Turnover stabilizes to limit downside risk.</div>
             </div>
           </div>
         )}
@@ -307,7 +307,7 @@ export const RLTrainingCurveCard: React.FC<{ symbol?: string }> = ({ symbol = 'R
           <button
             onClick={() => setIsPlaying(!isPlaying)}
             className="px-3.5 py-1.5 rounded-xl bg-black hover:bg-slate-800 text-white text-xs font-mono font-bold flex items-center gap-1.5 transition shadow-xs cursor-pointer"
-            title={isPlaying ? 'Pause timeline evolution' : 'Play AI learning evolution step-by-step'}
+            title={isPlaying ? 'Pause playback' : 'Play step-by-step validation timeline'}
           >
             {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
             <span>{isPlaying ? 'Pause' : 'Replay Evolution'}</span>

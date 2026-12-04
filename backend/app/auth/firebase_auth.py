@@ -1,6 +1,7 @@
 """Firebase Admin SDK initialization and ID token verification (Phase 2)."""
 from __future__ import annotations
 
+import json
 import logging
 import threading
 from pathlib import Path
@@ -65,8 +66,24 @@ def get_firebase_app() -> firebase_admin.App:
             _firebase_app = firebase_admin.get_app()
             return _firebase_app
 
+        cred_json = current_app.config.get("FIREBASE_CREDENTIALS_JSON")
         cred_path = _resolve_credentials_path(current_app.config.get("FIREBASE_CREDENTIALS_PATH"))
         project_id = current_app.config.get("FIREBASE_PROJECT_ID")
+
+        if cred_json and str(cred_json).strip():
+            try:
+                cred_dict = json.loads(str(cred_json).strip())
+                cred = credentials.Certificate(cred_dict)
+                options = {"projectId": project_id} if project_id else None
+                _firebase_app = firebase_admin.initialize_app(cred, options=options)
+                return _firebase_app
+            except Exception as exc:
+                logger.error("Invalid FIREBASE_CREDENTIALS_JSON configuration: %s", exc)
+                raise AuthVerificationError(
+                    "Invalid Firebase Admin JSON credentials configuration.",
+                    code="AUTH_NOT_CONFIGURED",
+                    status_code=503,
+                )
 
         if cred_path is not None:
             if not cred_path.is_file():
@@ -136,7 +153,8 @@ def verify_firebase_token(
     is_testing = bool(current_app.config.get("TESTING", False))
     verify_fn_mocked = hasattr(fb_auth.verify_id_token, "assert_called")
     has_admin_creds = bool(
-        current_app.config.get("FIREBASE_CREDENTIALS_PATH")
+        current_app.config.get("FIREBASE_CREDENTIALS_JSON")
+        or current_app.config.get("FIREBASE_CREDENTIALS_PATH")
         or current_app.config.get("GOOGLE_APPLICATION_CREDENTIALS")
     )
     project_id = current_app.config.get("FIREBASE_PROJECT_ID")

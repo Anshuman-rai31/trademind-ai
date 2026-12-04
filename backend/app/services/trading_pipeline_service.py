@@ -176,7 +176,8 @@ class TradingPipelineService:
         if len(clean_name) > 128:
             raise ValueError("Portfolio name must be 128 characters or fewer.")
 
-        existing = PaperPortfolio.query.filter_by(name=clean_name).first()
+        uid = str(user_id).strip() if user_id and str(user_id).strip() else "default_user"
+        existing = PaperPortfolio.query.filter_by(user_id=uid, name=clean_name).first()
         if existing:
             raise ValueError(f"A portfolio named '{clean_name}' already exists. Please choose a unique name.")
 
@@ -229,23 +230,37 @@ class TradingPipelineService:
         db.session.commit()
         return portfolio
 
-    def get_portfolio(self, name_or_id: Union[str, int]) -> Optional[PaperPortfolio]:
-        """Look up portfolio by integer ID or unique name."""
+    def get_portfolio(
+        self, name_or_id: Union[str, int], user_id: Optional[str] = None
+    ) -> Optional[PaperPortfolio]:
+        """Look up portfolio by integer ID or name, scoped to user_id when provided."""
+        uid = str(user_id).strip() if user_id and str(user_id).strip() else None
         if isinstance(name_or_id, int) or (isinstance(name_or_id, str) and name_or_id.isdigit()):
-            return PaperPortfolio.query.filter_by(id=int(name_or_id)).first()
-        return PaperPortfolio.query.filter_by(name=str(name_or_id)).first()
+            query = PaperPortfolio.query.filter_by(id=int(name_or_id))
+            if uid is not None:
+                query = query.filter_by(user_id=uid)
+            return query.first()
+        query = PaperPortfolio.query.filter_by(name=str(name_or_id))
+        if uid is not None:
+            query = query.filter_by(user_id=uid)
+        return query.first()
 
     def list_portfolios(self, user_id: Optional[str] = None) -> List[PaperPortfolio]:
-        """List all configured portfolios, ensuring default portfolio exists."""
-        self.get_or_create_portfolio(name="default")
-        query = PaperPortfolio.query
-        if user_id:
-            query = query.filter_by(user_id=user_id)
-        return query.order_by(PaperPortfolio.id.asc()).all()
+        """List all configured portfolios for a user (auto-seeding 'default' only for anonymous legacy mode)."""
+        uid = str(user_id).strip() if user_id and str(user_id).strip() else "default_user"
+        if uid == "default_user":
+            self.get_or_create_portfolio(name="default", user_id=uid)
+        return (
+            PaperPortfolio.query.filter_by(user_id=uid)
+            .order_by(PaperPortfolio.id.asc())
+            .all()
+        )
 
-    def deposit_cash(self, name_or_id: Union[str, int], amount: float) -> PaperPortfolio:
+    def deposit_cash(
+        self, name_or_id: Union[str, int], amount: float, user_id: Optional[str] = None
+    ) -> PaperPortfolio:
         """Add deposited funds to portfolio cash and initial cash."""
-        portfolio = self.get_portfolio(name_or_id)
+        portfolio = self.get_portfolio(name_or_id, user_id=user_id)
         if not portfolio:
             raise ValueError(f"Portfolio '{name_or_id}' not found.")
         portfolio.cash = float(portfolio.cash) + float(amount)
@@ -253,6 +268,7 @@ class TradingPipelineService:
             portfolio.initial_cash = float(portfolio.initial_cash) + float(amount)
         portfolio.portfolio_value = float(portfolio.portfolio_value) + float(amount)
         db.session.commit()
+        _FORECAST_CACHE.pop(f"{portfolio.user_id}:{portfolio.id}", None)
         return portfolio
 
     def update_portfolio_bucket(
@@ -260,9 +276,10 @@ class TradingPipelineService:
         name_or_id: Union[str, int],
         bucket: List[Dict[str, Any]],
         allocation_method: Optional[str] = None,
+        user_id: Optional[str] = None,
     ) -> PaperPortfolio:
         """Update the stock selection bucket and target allocations of an existing portfolio."""
-        portfolio = self.get_portfolio(name_or_id)
+        portfolio = self.get_portfolio(name_or_id, user_id=user_id)
         if not portfolio:
             raise ValueError(f"Portfolio '{name_or_id}' not found.")
 
@@ -286,26 +303,40 @@ class TradingPipelineService:
 
         portfolio.updated_at = datetime.now(timezone.utc)
         db.session.commit()
+        _FORECAST_CACHE.pop(f"{portfolio.user_id}:{portfolio.id}", None)
         return portfolio
 
-    def delete_portfolio(self, name_or_id: Union[str, int]) -> bool:
-        """Delete a custom portfolio by ID or name (cannot delete 'default')."""
-        portfolio = self.get_portfolio(name_or_id)
+    def delete_portfolio(
+        self, name_or_id: Union[str, int], user_id: Optional[str] = None
+    ) -> bool:
+        """Delete a portfolio by ID or name (default protected only in legacy anonymous mode)."""
+        portfolio = self.get_portfolio(name_or_id, user_id=user_id)
         if not portfolio:
             raise ValueError(f"Portfolio '{name_or_id}' not found.")
-        if portfolio.name.lower() == "default":
+        if portfolio.user_id == "default_user" and portfolio.name.lower() == "default":
             raise ValueError("The 'default' portfolio cannot be deleted.")
 
+        from ..models.trading_signal import RLTradingSignal
+
+        RLTradingSignal.query.filter_by(portfolio_id=portfolio.id).update({"portfolio_id": None})
+        _FORECAST_CACHE.pop(f"{portfolio.user_id}:{portfolio.id}", None)
         db.session.delete(portfolio)
         db.session.commit()
         return True
 
-    def get_or_create_portfolio(self, name: str = "default", initial_cash: float = 100000.0) -> PaperPortfolio:
-        """Retrieve existing simulation portfolio by name or initialize a new one."""
-        portfolio = PaperPortfolio.query.filter_by(name=name).first()
+    def get_or_create_portfolio(
+        self,
+        name: str = "default",
+        initial_cash: float = 100000.0,
+        user_id: str = "default_user",
+    ) -> PaperPortfolio:
+        """Retrieve existing simulation portfolio by (user_id, name) or initialize a new one."""
+        uid = str(user_id).strip() if user_id and str(user_id).strip() else "default_user"
+        portfolio = PaperPortfolio.query.filter_by(user_id=uid, name=name).first()
         if not portfolio:
             portfolio = PaperPortfolio(
                 name=name,
+                user_id=uid,
                 initial_cash=initial_cash,
                 cash=initial_cash,
                 portfolio_value=initial_cash,
@@ -333,6 +364,7 @@ class TradingPipelineService:
         symbol: str,
         portfolio_name: str = "default",
         step_bar_idx: Optional[int] = None,
+        user_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Execute a single deterministic simulation step on the historical series.
         
@@ -398,8 +430,11 @@ class TradingPipelineService:
         self.registry_service.sync_local_artifacts()
         model, model_rec = self.registry_service.load_model_for_inference(clean_sym)
 
-        # 5. Fetch simulation portfolio
-        portfolio = self.get_or_create_portfolio(name=portfolio_name)
+        # 5. Fetch simulation portfolio (scoped to user_id)
+        uid = str(user_id).strip() if user_id and str(user_id).strip() else "default_user"
+        portfolio = self.get_portfolio(portfolio_name, user_id=uid)
+        if not portfolio:
+            portfolio = self.get_or_create_portfolio(name=str(portfolio_name), user_id=uid)
         pos_rec = PaperPosition.query.filter_by(portfolio_id=portfolio.id, symbol=clean_sym).first()
         current_holding = pos_rec.quantity if pos_rec else 0.0
         avg_entry = pos_rec.average_entry_price if pos_rec else 0.0
@@ -595,6 +630,7 @@ class TradingPipelineService:
 
         # 9. Atomic DB Commit
         db.session.commit()
+        _FORECAST_CACHE.pop(f"{portfolio.user_id}:{portfolio.id}", None)
 
         # 10. Assemble structured output
         return {
@@ -620,9 +656,204 @@ class TradingPipelineService:
             "snapshot": snapshot_rec.to_dict(),
         }
 
-    def get_portfolio_snapshots(self, name_or_id: Union[str, int]) -> List[PaperSnapshotRecord]:
+    def execute_manual_order(
+        self,
+        portfolio_name_or_id: Union[str, int],
+        symbol: str,
+        action: str,
+        quantity: float,
+        price: Optional[float] = None,
+        slippage_bps: float = 3.0,
+        fee_rate_percent: float = 0.05,
+        rationale: Optional[str] = None,
+        user_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Execute and persist an explicit manual/signal BUY, SELL, or HOLD order for a user portfolio."""
+        portfolio = self.get_portfolio(portfolio_name_or_id, user_id=user_id)
+        if not portfolio:
+            raise ValueError(f"Portfolio '{portfolio_name_or_id}' not found.")
+
+        clean_sym = validate_symbol(symbol)
+        clean_action = str(action or "").strip().upper()
+        if clean_action not in ("BUY", "SELL", "HOLD"):
+            raise ValueError(f"Unsupported action '{action}'. Must be BUY, SELL, or HOLD.")
+
+        qty = float(quantity or 0.0)
+        if clean_action in ("BUY", "SELL") and qty <= 0:
+            raise ValueError("Order quantity must be strictly positive for BUY/SELL.")
+
+        exec_price = float(price) if price is not None and float(price) > 0 else 0.0
+        if exec_price <= 0:
+            df = self.data_service.get_historical_dataframe(clean_sym)
+            if df is not None and len(df) > 0:
+                exec_price = float(df.iloc[-1]["close"])
+        if exec_price <= 0:
+            try:
+                from .yahoo_finance_service import YahooFinanceService
+                quote = YahooFinanceService.get_instance().get_single_quote(clean_sym)
+                if quote and quote.get("price"):
+                    exec_price = float(quote["price"])
+            except Exception:
+                pass
+        if exec_price <= 0:
+            raise ValueError(f"Unable to determine execution price for '{clean_sym}'.")
+
+        decision_timestamp = datetime.now(timezone.utc).isoformat()
+        slip_rate = max(0.0, float(slippage_bps)) / 10000.0
+        fee_rate = max(0.0, float(fee_rate_percent)) / 100.0
+
+        pos_rec = PaperPosition.query.filter_by(portfolio_id=portfolio.id, symbol=clean_sym).first()
+        current_holding = float(pos_rec.quantity) if pos_rec else 0.0
+        avg_entry = float(pos_rec.average_entry_price) if pos_rec else 0.0
+
+        if clean_action == "BUY":
+            fill_price = round(exec_price * (1.0 + slip_rate), 2)
+            gross_cost = qty * fill_price
+            fee = round(gross_cost * fee_rate, 2)
+            slippage_cost = round(qty * exec_price * slip_rate, 2)
+            total_outlay = gross_cost + fee
+
+            if float(portfolio.cash) < total_outlay:
+                raise ValueError(
+                    f"Insufficient cash (₹{portfolio.cash:,.2f}) for BUY {qty:g} {clean_sym} requiring ₹{total_outlay:,.2f}."
+                )
+
+            portfolio.cash = float(portfolio.cash) - total_outlay
+            new_qty = current_holding + qty
+            new_avg_entry = ((current_holding * avg_entry) + gross_cost) / new_qty if new_qty > 0 else fill_price
+            if not pos_rec:
+                pos_rec = PaperPosition(portfolio_id=portfolio.id, symbol=clean_sym)
+                db.session.add(pos_rec)
+            pos_rec.quantity = new_qty
+            pos_rec.average_entry_price = new_avg_entry
+            pos_rec.current_price = exec_price
+            pos_rec.unrealized_pnl = (exec_price - new_avg_entry) * new_qty
+
+            trade = PaperTrade(
+                portfolio_id=portfolio.id,
+                symbol=clean_sym,
+                timestamp=decision_timestamp,
+                action="BUY",
+                quantity=qty,
+                price=fill_price,
+                fee=fee,
+                slippage=slippage_cost,
+                realized_pnl=0.0,
+                risk_status="APPROVED",
+                metadata_json=safe_json_dumps({
+                    "source": "MANUAL_ORDER",
+                    "slippage_bps": slippage_bps,
+                    "rationale": rationale or f"Simulated BUY order on {portfolio.name}",
+                }),
+            )
+            db.session.add(trade)
+            portfolio.total_trades_count += 1
+
+        elif clean_action == "SELL":
+            if current_holding <= 0:
+                raise ValueError(f"Cannot SELL {clean_sym}: 0 shares currently held in portfolio '{portfolio.name}'.")
+            if qty > current_holding:
+                raise ValueError(
+                    f"Cannot SELL {qty:g} shares of {clean_sym}: only {current_holding:g} shares held."
+                )
+
+            fill_price = round(exec_price * (1.0 - slip_rate), 2)
+            gross_proceeds = qty * fill_price
+            fee = round(gross_proceeds * fee_rate, 2)
+            slippage_cost = round(qty * exec_price * slip_rate, 2)
+            net_proceeds = gross_proceeds - fee
+            realized_pnl = round((fill_price - avg_entry) * qty - fee, 2)
+
+            portfolio.cash = float(portfolio.cash) + net_proceeds
+            portfolio.total_realized_pnl = float(portfolio.total_realized_pnl) + realized_pnl
+
+            remaining_qty = current_holding - qty
+            if pos_rec:
+                pos_rec.quantity = remaining_qty
+                pos_rec.current_price = exec_price
+                pos_rec.unrealized_pnl = (exec_price - avg_entry) * remaining_qty if remaining_qty > 0 else 0.0
+
+            trade = PaperTrade(
+                portfolio_id=portfolio.id,
+                symbol=clean_sym,
+                timestamp=decision_timestamp,
+                action="SELL",
+                quantity=qty,
+                price=fill_price,
+                fee=fee,
+                slippage=slippage_cost,
+                realized_pnl=realized_pnl,
+                risk_status="APPROVED",
+                metadata_json=safe_json_dumps({
+                    "source": "MANUAL_ORDER",
+                    "slippage_bps": slippage_bps,
+                    "rationale": rationale or f"Simulated SELL order on {portfolio.name}",
+                }),
+            )
+            db.session.add(trade)
+            portfolio.total_trades_count += 1
+
+        else:  # HOLD audit record
+            trade = PaperTrade(
+                portfolio_id=portfolio.id,
+                symbol=clean_sym,
+                timestamp=decision_timestamp,
+                action="HOLD",
+                quantity=0.0,
+                price=exec_price,
+                fee=0.0,
+                slippage=0.0,
+                realized_pnl=0.0,
+                risk_status="POLICY_HOLD",
+                metadata_json=safe_json_dumps({
+                    "source": "MANUAL_ORDER",
+                    "slippage_bps": 0,
+                    "rationale": rationale or f"Policy HOLD recorded on {portfolio.name}",
+                }),
+            )
+            db.session.add(trade)
+
+        # Mark-to-market portfolio across all open positions
+        db.session.flush()
+        total_holdings_val = sum(
+            (float(p.quantity) * float(p.current_price or p.average_entry_price or 0.0))
+            for p in portfolio.positions
+            if p.quantity > 0
+        )
+        portfolio.portfolio_value = float(portfolio.cash) + total_holdings_val
+        if portfolio.portfolio_value > portfolio.peak_value:
+            portfolio.peak_value = portfolio.portfolio_value
+        portfolio.updated_at = datetime.now(timezone.utc)
+
+        step_dd = (
+            max(0.0, (portfolio.peak_value - portfolio.portfolio_value) / portfolio.peak_value)
+            if portfolio.peak_value > 0
+            else 0.0
+        )
+        snapshot_rec = PaperSnapshotRecord(
+            portfolio_id=portfolio.id,
+            timestamp=decision_timestamp,
+            cash=portfolio.cash,
+            holdings_value=total_holdings_val,
+            portfolio_value=portfolio.portfolio_value,
+            drawdown=step_dd,
+        )
+        db.session.add(snapshot_rec)
+        db.session.commit()
+        _FORECAST_CACHE.pop(f"{portfolio.user_id}:{portfolio.id}", None)
+
+        return {
+            "success": True,
+            "trade": trade.to_dict(),
+            "portfolio": portfolio.to_dict(include_positions=True, include_bucket=True),
+            "snapshot": snapshot_rec.to_dict(),
+        }
+
+    def get_portfolio_snapshots(
+        self, name_or_id: Union[str, int], user_id: Optional[str] = None
+    ) -> List[PaperSnapshotRecord]:
         """Retrieve valuation snapshots for the given portfolio."""
-        portfolio = self.get_portfolio(name_or_id)
+        portfolio = self.get_portfolio(name_or_id, user_id=user_id)
         if not portfolio:
             return []
         records = (
@@ -667,32 +898,10 @@ class TradingPipelineService:
         name_or_id: Union[str, int],
         step_bar_idx: Optional[int] = None,
         mode: str = "TARGET",
+        user_id: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Execute simulated multi-stock rebalancing according to portfolio bucket target allocations.
-        
-        Supported modes:
-            - "TARGET": User-configured static target percentages.
-            - "RISK_PARITY": Dynamically weights assets inversely proportional to volatility.
-            - "AI_CONVICTION": Dynamically weights assets based on RL momentum and conviction alpha.
-        
-        Algorithm:
-            1. Validate portfolio and ensure bucket has configured target stocks.
-            2. Fetch latest market close price and timestamp for every stock in the bucket.
-            3. Calculate current total mark-to-market portfolio value: Cash + sum(holdings_i * price_i).
-            4. Compute target capital per stock: T_i = Portfolio_Value * target_weight_i.
-            5. Target shares per stock: Target_Shares_i = floor(T_i / price_i).
-            6. Delta shares: Delta_i = Target_Shares_i - Current_Shares_i.
-            7. Stage 1 (SELL Orders): Execute sells first to release cash.
-               - Fill with 0.05% slippage and 0.03% fee.
-               - Credit proceeds to cash, record realized PnL and PaperTrade.
-            8. Stage 2 (BUY Orders): Execute buys using available cash.
-               - Check available cash and adjust quantities if necessary.
-               - Fill with 0.05% slippage and 0.03% fee.
-               - Debit cash, update weighted average entry price and PaperTrade.
-            9. Update portfolio total value, peak value, and record PaperSnapshotRecord.
-            10. Atomic DB commit and return execution summary.
-        """
-        portfolio = self.get_portfolio(name_or_id)
+        """Execute simulated multi-stock rebalancing according to portfolio bucket target allocations."""
+        portfolio = self.get_portfolio(name_or_id, user_id=user_id)
         if not portfolio:
             raise ValueError(f"Portfolio '{name_or_id}' not found.")
 
@@ -722,20 +931,38 @@ class TradingPipelineService:
         stock_data: Dict[str, Dict[str, Any]] = {}
         decision_timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
 
+        try:
+            from flask import current_app
+            is_testing = bool(current_app.config.get("TESTING", False)) if current_app else False
+        except Exception:
+            is_testing = False
+
         for item in bucket_items:
             sym = item.symbol
             price: float = 0.0
             ts_str = decision_timestamp
 
-            # 1a. Try loading from validated historical dataframe
-            df = self.data_service.get_historical_dataframe(sym)
-            if df is not None and len(df) > 0:
-                bar_pos = step_bar_idx if (step_bar_idx is not None and 0 <= step_bar_idx < len(df)) else -1
-                bar = df.iloc[bar_pos]
-                price = float(bar["close"])
-                ts_str = str(bar.get("timestamp", decision_timestamp))
+            # 1a. In live app mode without replay bar index, prefer live Yahoo Finance quote
+            if not is_testing and step_bar_idx is None:
+                try:
+                    from .yahoo_finance_service import YahooFinanceService
+                    y_quote = YahooFinanceService.get_instance().get_single_quote(sym)
+                    if y_quote and y_quote.get("price"):
+                        price = float(y_quote["price"])
+                        ts_str = str(y_quote.get("timestamp") or decision_timestamp)
+                except Exception:
+                    pass
 
-            # 1b. If not in historical dataset, try live quote service
+            # 1b. Historical dataset (deterministic replay / testing / offline fallback)
+            if price <= 0:
+                df = self.data_service.get_historical_dataframe(sym)
+                if df is not None and len(df) > 0:
+                    bar_pos = step_bar_idx if (step_bar_idx is not None and 0 <= step_bar_idx < len(df)) else -1
+                    bar = df.iloc[bar_pos]
+                    price = float(bar["close"])
+                    ts_str = str(bar.get("timestamp", decision_timestamp))
+
+            # 1c. Live quote fallback if not in local historical dataset
             if price <= 0:
                 try:
                     from .yahoo_finance_service import YahooFinanceService
@@ -975,6 +1202,7 @@ class TradingPipelineService:
         db.session.add(snapshot)
 
         db.session.commit()
+        _FORECAST_CACHE.pop(f"{portfolio.user_id}:{portfolio.id}", None)
 
         return {
             "success": True,
@@ -988,19 +1216,21 @@ class TradingPipelineService:
             "snapshot": snapshot.to_dict(),
         }
 
-    def predict_portfolio_forecast(self, name_or_id: Union[str, int]) -> Dict[str, Any]:
+    def predict_portfolio_forecast(
+        self, name_or_id: Union[str, int], user_id: Optional[str] = None
+    ) -> Dict[str, Any]:
         """Generate multi-horizon forecast (1-Day, 2-Day, 1-Month) and stock HOLD/SELL predictions in Rupees."""
         global _CACHED_PPO_MODEL, _FORECAST_CACHE
-        cache_key = str(name_or_id).strip()
+        portfolio = self.get_portfolio(name_or_id, user_id=user_id)
+        if not portfolio:
+            raise ValueError(f"Portfolio '{name_or_id}' not found.")
+
+        cache_key = f"{portfolio.user_id}:{portfolio.id}"
         now_ts = time.time()
         if cache_key in _FORECAST_CACHE:
             cached_time, cached_val = _FORECAST_CACHE[cache_key]
             if now_ts - cached_time < 20.0:
                 return cached_val
-
-        portfolio = self.get_portfolio(name_or_id)
-        if not portfolio:
-            raise ValueError(f"Portfolio '{name_or_id}' not found.")
 
         # Cache liquid benchmark prices
         FALLBACK_PRICES = {
@@ -1268,9 +1498,10 @@ class TradingPipelineService:
         name_or_id: Union[str, int],
         stop_loss_pct: float = 5.0,
         take_profit_pct: float = 12.0,
+        user_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Check all open positions against automated stop-loss and take-profit thresholds."""
-        portfolio = self.get_portfolio(name_or_id)
+        portfolio = self.get_portfolio(name_or_id, user_id=user_id)
         if not portfolio:
             raise ValueError(f"Portfolio '{name_or_id}' not found.")
 
@@ -1352,6 +1583,7 @@ class TradingPipelineService:
             portfolio.peak_value = portfolio.portfolio_value
         portfolio.updated_at = datetime.now(timezone.utc)
         db.session.commit()
+        _FORECAST_CACHE.pop(f"{portfolio.user_id}:{portfolio.id}", None)
 
         return {
             "success": True,
@@ -1365,9 +1597,11 @@ class TradingPipelineService:
             "holdings_count": len([p for p in portfolio.positions if p.quantity > 0]),
         }
 
-    def get_portfolio_analytics(self, name_or_id: Union[str, int]) -> Dict[str, Any]:
+    def get_portfolio_analytics(
+        self, name_or_id: Union[str, int], user_id: Optional[str] = None
+    ) -> Dict[str, Any]:
         """Compute live portfolio risk analytics: Sharpe, Beta, VaR, Max Drawdown, and Sector breakdown."""
-        portfolio = self.get_portfolio(name_or_id)
+        portfolio = self.get_portfolio(name_or_id, user_id=user_id)
         if not portfolio:
             raise ValueError(f"Portfolio '{name_or_id}' not found.")
 

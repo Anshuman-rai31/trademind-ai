@@ -474,7 +474,7 @@ export const LiveStockChartDashboard: React.FC<LiveStockChartDashboardProps> = (
         </div>
         <div className="flex items-center gap-2 text-emerald-600 font-semibold">
           <Zap className="w-3.5 h-3.5" />
-          <span>RL Feature Tensor: Active &amp; Ready for Policy Inference</span>
+          <span>Live Indicator Feed: Active &amp; Updated</span>
         </div>
       </div>
     </div>

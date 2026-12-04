@@ -81,3 +81,11 @@ def optional_auth(fn: F) -> F:
         return fn(*args, **kwargs)
 
     return wrapper  # type: ignore[return-value]
+
+
+def get_effective_user_id() -> str:
+    """Return the verified Firebase UID from request context or fallback 'default_user'."""
+    uid = getattr(g, "firebase_uid", None)
+    if uid is not None and str(uid).strip():
+        return str(uid).strip()
+    return "default_user"

@@ -42,11 +42,11 @@ export const BacktestView: React.FC = () => {
               <h3 className="text-base font-bold text-slate-900">Backtest Parameter Pipeline</h3>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              Configure parameters passed to the Gymnasium multi-discrete market simulator.
+              Configure symbols, capital, and dates for historical strategy simulation.
             </p>
           </div>
           <span className="px-3.5 py-1 bg-[#F3F6FA] rounded-full text-xs font-mono text-slate-600 border border-slate-200">
-            Engine: Stable-Baselines3 PPO
+            Engine: Historical Strategy Simulator
           </span>
         </div>
 
@@ -81,7 +81,7 @@ export const BacktestView: React.FC = () => {
               >
                 <option value="buy_and_hold">Buy &amp; Hold Baseline</option>
                 <option value="ma_crossover">Dual MA Crossover</option>
-                <option value="ppo">PPO Reinforcement Learning Policy</option>
+                <option value="ppo">TradeMind Quantitative Policy</option>
               </select>
             </div>
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from ...auth import get_effective_user_id
 from ...config import PROJECT_ROOT
 from ...models.asset import Asset
 from ...models.backtest import BacktestRun, PortfolioSnapshotRecord
@@ -12,14 +13,15 @@ from . import api_bp, api_response
 
 @api_bp.route("/dashboard/summary", methods=["GET"])
 def dashboard_summary():
-    """Return platform dashboard summary assembled from actual persisted data."""
+    """Return platform dashboard summary assembled from actual persisted data for the caller."""
+    uid = get_effective_user_id()
     # 1. Assets count
     assets_count = Asset.query.count()
 
-    # 2. Backtests summary
-    completed_backtests_count = BacktestRun.query.filter_by(status="completed").count()
+    # 2. Backtests summary (scoped to user_id)
+    completed_backtests_count = BacktestRun.query.filter_by(user_id=uid, status="completed").count()
     latest_backtest_record = (
-        BacktestRun.query.filter_by(status="completed")
+        BacktestRun.query.filter_by(user_id=uid, status="completed")
         .order_by(BacktestRun.completed_at.desc(), BacktestRun.id.desc())
         .first()
     )

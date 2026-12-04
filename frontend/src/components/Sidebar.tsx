@@ -62,7 +62,7 @@ export const Sidebar: React.FC = () => {
     { id: 'buckets', icon: FolderKanban, label: 'Stock Buckets' },
     { id: 'portfolios', icon: WalletCards, label: 'Portfolios' },
     { id: 'paper', icon: ArrowLeftRight, label: 'Paper Trading' },
-    { id: 'signals', icon: Zap, label: 'AI Predictions' },
+    { id: 'signals', icon: Zap, label: 'Market Signals' },
   ];
 
   return (

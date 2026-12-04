@@ -135,7 +135,7 @@ export const AnalystPredictionCard: React.FC<AnalystPredictionCardProps> = ({
       <div className="text-center space-y-1">
         <div className="flex items-center justify-center gap-2">
           <h3 className="text-xs font-extrabold tracking-widest uppercase text-slate-900">
-            AI &amp; Analyst Prediction
+            Analyst &amp; Market Outlook
           </h3>
           {loading && <RefreshCw className="w-3 h-3 animate-spin text-slate-400" />}
         </div>

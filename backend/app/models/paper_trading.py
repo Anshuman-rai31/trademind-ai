@@ -16,7 +16,7 @@ class PaperPortfolio(db.Model):
     __tablename__ = "paper_portfolios"
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
-    name = db.Column(db.String(128), unique=True, index=True, default="default", nullable=False)
+    name = db.Column(db.String(128), index=True, default="default", nullable=False)
     initial_cash = db.Column(db.Float, default=100000.0, nullable=False)
     cash = db.Column(db.Float, default=100000.0, nullable=False)
     portfolio_value = db.Column(db.Float, default=100000.0, nullable=False)
@@ -39,8 +39,12 @@ class PaperPortfolio(db.Model):
     strategy_type = db.Column(db.String(64), default="BUY_AND_HOLD", nullable=False)  # BUY_AND_HOLD, PPO_AGENT, CUSTOM_WEIGHTS, MA_CROSSOVER
     risk_config_json = db.Column(db.Text, nullable=True)
     description = db.Column(db.String(256), nullable=True)
-    user_id = db.Column(db.String(64), default="default_user", nullable=False)
+    user_id = db.Column(db.String(128), index=True, default="default_user", nullable=False)
     is_active = db.Column(db.Boolean, default=True, nullable=False)  # Automated paper-trading toggle
+
+    __table_args__ = (
+        db.UniqueConstraint("user_id", "name", name="uq_paper_portfolio_user_name"),
+    )
 
     bucket_items = db.relationship(
         "PortfolioBucketItem",

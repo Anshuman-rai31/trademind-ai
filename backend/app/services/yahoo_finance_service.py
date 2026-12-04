@@ -26,6 +26,9 @@ DEFAULT_NSE_SYMBOLS = [
     "HDFCBANK.NS",
     "BHARTIARTL.NS",
     "TATAMOTORS.NS",
+    "ITC.NS",
+    "SUNPHARMA.NS",
+    "LT.NS",
 ]
 
 COMPANY_NAMES = {
@@ -38,6 +41,7 @@ COMPANY_NAMES = {
     "BHARTIARTL.NS": "Bharti Airtel Limited",
     "TATAMOTORS.NS": "Tata Motors Limited",
     "ITC.NS": "ITC Limited",
+    "SUNPHARMA.NS": "Sun Pharmaceutical Industries Ltd",
     "LT.NS": "Larsen & Toubro Limited",
 }
 
@@ -53,6 +57,8 @@ class YahooFinanceService:
         self._cache_timestamps: Dict[str, float] = {}
         self._prediction_cache: Dict[str, Dict[str, Any]] = {}
         self._prediction_timestamps: Dict[str, float] = {}
+        self._profile_cache: Dict[str, Dict[str, Any]] = {}
+        self._profile_timestamps: Dict[str, float] = {}
         self.session = requests.Session()
         self.session.headers.update({
             "User-Agent": (
@@ -473,4 +479,188 @@ class YahooFinanceService:
         self._prediction_cache[norm_sym] = result
         self._prediction_timestamps[norm_sym] = now
         return result
+
+    @staticmethod
+    def _format_market_cap(raw_cap: Any) -> Optional[str]:
+        try:
+            cap = float(raw_cap)
+        except (TypeError, ValueError):
+            return None
+        if cap <= 0:
+            return None
+        if cap >= 1e12:
+            return f"₹{cap / 1e12:.2f}T"
+        if cap >= 1e9:
+            return f"₹{cap / 1e9:.1f}B"
+        return f"₹{cap / 1e7:.0f}Cr"
+
+    @staticmethod
+    def _compute_technicals(closes: List[float]) -> Dict[str, float]:
+        """Compute RSI(14), MACD(12,26,9), and Bollinger Bands(20,2) from closing prices."""
+        import numpy as np
+        import pandas as pd
+
+        if not closes or len(closes) < 2:
+            p = float(closes[-1]) if closes else 0.0
+            return {
+                "rsi14": 50.0,
+                "macd": 0.0,
+                "signal": 0.0,
+                "bollingerUpper": round(p * 1.03, 2),
+                "bollingerLower": round(p * 0.97, 2),
+            }
+
+        s = pd.Series(closes, dtype=float)
+        delta = s.diff()
+        gain = delta.clip(lower=0.0).rolling(window=min(14, len(s)), min_periods=1).mean()
+        loss = (-delta.clip(upper=0.0)).rolling(window=min(14, len(s)), min_periods=1).mean()
+        rs = gain / loss.replace(0.0, np.nan)
+        rsi_series = 100.0 - (100.0 / (1.0 + rs))
+        last_rsi = float(rsi_series.iloc[-1]) if not pd.isna(rsi_series.iloc[-1]) else 50.0
+
+        ema12 = s.ewm(span=12, adjust=False).mean()
+        ema26 = s.ewm(span=26, adjust=False).mean()
+        macd_line = ema12 - ema26
+        sig_line = macd_line.ewm(span=9, adjust=False).mean()
+
+        win = min(20, len(s))
+        sma20 = s.rolling(window=win, min_periods=1).mean().iloc[-1]
+        std20 = s.rolling(window=win, min_periods=1).std().fillna(0.0).iloc[-1]
+
+        return {
+            "rsi14": round(last_rsi, 1),
+            "macd": round(float(macd_line.iloc[-1]), 2),
+            "signal": round(float(sig_line.iloc[-1]), 2),
+            "bollingerUpper": round(float(sma20 + 2.0 * std20), 2),
+            "bollingerLower": round(float(max(0.0, sma20 - 2.0 * std20)), 2),
+        }
+
+    def get_stock_profile(self, symbol: str, force_refresh: bool = False) -> Optional[Dict[str, Any]]:
+        """Fetch live quote, 30-day historical bars, computed technicals, and fundamentals."""
+        norm_sym = self.normalize_symbol(symbol)
+        now = time.time()
+
+        if not force_refresh and norm_sym in self._profile_cache:
+            if now - self._profile_timestamps.get(norm_sym, 0) < 300.0:
+                return self._profile_cache[norm_sym]
+
+        quote = self.get_single_quote(norm_sym, force_refresh=force_refresh)
+        chart = self.get_chart_data(norm_sym, interval="1d", range_str="3mo")
+
+        bars = (chart or {}).get("candles") or (chart or {}).get("bars") or []
+        closes = [float(b["close"]) for b in bars if b.get("close")]
+        tech = self._compute_technicals(closes)
+
+        history = [
+            {
+                "date": datetime.fromtimestamp(int(b["timestamp"]), tz=timezone.utc).strftime("%Y-%m-%d")
+                if isinstance(b.get("timestamp"), (int, float))
+                else str(b.get("time") or b.get("timestamp") or "")[:10],
+                "open": float(b.get("open") or 0.0),
+                "high": float(b.get("high") or 0.0),
+                "low": float(b.get("low") or 0.0),
+                "close": float(b.get("close") or 0.0),
+                "volume": int(b.get("volume") or 0),
+            }
+            for b in bars[-30:]
+        ]
+
+        pe_ratio: Optional[float] = None
+        market_cap_str: Optional[str] = None
+        high52w: Optional[float] = round(max((h["high"] for h in history), default=0.0), 2) or None
+        low52w: Optional[float] = round(min((h["low"] for h in history if h["low"] > 0), default=0.0), 2) or None
+        sector: Optional[str] = None
+        long_name: Optional[str] = None
+        summary: Optional[str] = None
+
+        try:
+            import yfinance as yf_pkg
+
+            ticker = yf_pkg.Ticker(norm_sym)
+            try:
+                fi = ticker.fast_info
+                if fi:
+                    if fi.get("marketCap"):
+                        market_cap_str = self._format_market_cap(fi["marketCap"])
+                    if fi.get("yearHigh"):
+                        high52w = round(float(fi["yearHigh"]), 2)
+                    if fi.get("yearLow"):
+                        low52w = round(float(fi["yearLow"]), 2)
+            except Exception:
+                pass
+
+            try:
+                info = ticker.info or {}
+                if info.get("trailingPE"):
+                    pe_ratio = round(float(info["trailingPE"]), 2)
+                elif info.get("forwardPE"):
+                    pe_ratio = round(float(info["forwardPE"]), 2)
+                if not market_cap_str and info.get("marketCap"):
+                    market_cap_str = self._format_market_cap(info["marketCap"])
+                if info.get("fiftyTwoWeekHigh"):
+                    high52w = round(float(info["fiftyTwoWeekHigh"]), 2)
+                if info.get("fiftyTwoWeekLow"):
+                    low52w = round(float(info["fiftyTwoWeekLow"]), 2)
+                sector = info.get("sector") or info.get("industry")
+                long_name = info.get("longName") or info.get("shortName")
+                summary = info.get("longBusinessSummary")
+            except Exception:
+                pass
+        except Exception as exc:
+            logger.debug("yfinance fundamentals lookup skipped for %s: %s", norm_sym, exc)
+
+        short_sym = norm_sym.replace(".NS", "").replace(".BO", "")
+        price_val = (quote or {}).get("price") or (closes[-1] if closes else None)
+        if price_val is None:
+            return None
+
+        profile = {
+            "symbol": short_sym,
+            "full_symbol": norm_sym,
+            "name": long_name or (quote or {}).get("name") or COMPANY_NAMES.get(norm_sym, short_sym),
+            "exchange": (quote or {}).get("exchange") or "NSE",
+            "sector": sector,
+            "price": round(float(price_val), 2),
+            "change24h": round(float((quote or {}).get("change") or 0.0), 2),
+            "changePercent": round(float((quote or {}).get("change_percent") or 0.0), 2),
+            "isUp": float((quote or {}).get("change") or 0.0) >= 0,
+            "marketCap": market_cap_str,
+            "peRatio": pe_ratio,
+            "high52w": high52w,
+            "low52w": low52w,
+            "volume": (quote or {}).get("volume"),
+            "description": summary,
+            "history": history,
+            "indicators": tech,
+            "is_live": True,
+        }
+
+        self._profile_cache[norm_sym] = profile
+        self._profile_timestamps[norm_sym] = now
+        return profile
+
+    def get_universe_snapshots(
+        self, symbols: Optional[List[str]] = None, force_refresh: bool = False
+    ) -> List[Dict[str, Any]]:
+        """Fetch live quotes + technicals + fundamentals for all tracked NSE universe symbols."""
+        target_symbols = symbols if symbols else DEFAULT_NSE_SYMBOLS
+        normalized = [self.normalize_symbol(s) for s in target_symbols]
+        results: Dict[str, Dict[str, Any]] = {}
+
+        with ThreadPoolExecutor(max_workers=min(len(normalized), 6)) as executor:
+            futures = {
+                executor.submit(self.get_stock_profile, sym, force_refresh): sym
+                for sym in normalized
+            }
+            for fut in as_completed(futures):
+                sym = futures[fut]
+                try:
+                    prof = fut.result()
+                    if prof:
+                        results[sym] = prof
+                except Exception as exc:
+                    logger.debug("Universe snapshot failed for %s: %s", sym, exc)
+
+        return [results[s] for s in normalized if s in results]
+
 

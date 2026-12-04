@@ -81,40 +81,44 @@ export const PaperTradingView: React.FC = () => {
               <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">
                 Active Virtual Portfolio
               </span>
-              <div className="text-xl font-bold text-slate-900">{activePortfolio.name}</div>
+              <div className="text-xl font-bold text-slate-900">
+                {activePortfolio?.name || 'No Portfolio Selected'}
+              </div>
             </div>
-            <button
-              onClick={() => togglePaperTrading(activePortfolio.id)}
-              className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 cursor-pointer"
-              title="Toggle Paper Engine State"
-            >
-              {activePortfolio.paperTradingActive ? '● Engine Active' : '○ Engine Paused'}
-            </button>
+            {activePortfolio && (
+              <button
+                onClick={() => togglePaperTrading(activePortfolio.id)}
+                className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 cursor-pointer"
+                title="Toggle Paper Engine State"
+              >
+                {activePortfolio.paperTradingActive ? '● Engine Active' : '○ Engine Paused'}
+              </button>
+            )}
           </div>
 
           <div className="space-y-2 text-xs font-mono">
             <div className="bg-[#F8FAFC] border border-slate-100 p-3 rounded-xl flex justify-between items-center">
               <span className="text-slate-500 font-sans">Virtual Cash Balance</span>
               <span className="font-bold text-slate-900 text-sm">
-                ${activePortfolio.cash.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                ₹{(activePortfolio?.cash ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
               </span>
             </div>
             <div className="bg-[#F8FAFC] border border-slate-100 p-3 rounded-xl flex justify-between items-center">
               <span className="text-slate-500 font-sans">Invested Security Value</span>
               <span className="font-bold text-slate-900 text-sm">
-                ${activePortfolio.investedValue.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                ₹{(activePortfolio?.investedValue ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
               </span>
             </div>
             <div className="bg-[#F8FAFC] border border-slate-100 p-3 rounded-xl flex justify-between items-center">
               <span className="text-slate-500 font-sans">Total Simulated Equity</span>
               <span className="font-bold text-emerald-600 text-sm">
-                ${activePortfolio.totalValue.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                ₹{(activePortfolio?.totalValue ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
               </span>
             </div>
           </div>
 
           <div className="pt-3 border-t border-slate-100 flex justify-between text-[11px] font-mono text-slate-400">
-            <span>Open Positions: <strong>{activePortfolio.holdings.length}</strong></span>
+            <span>Open Positions: <strong>{activePortfolio?.holdings.length ?? 0}</strong></span>
             <span>Total Executed: <strong>{trades.length} fills</strong></span>
           </div>
         </div>
@@ -308,8 +312,12 @@ export const PaperTradingView: React.FC = () => {
           </table>
         </div>
 
-        <div className="p-3.5 bg-[#F8FAFC] border-t border-[#CBD5E1] flex justify-between text-xs text-slate-500 font-mono">
-          <span>Showing {filteredTrades.length} of {trades.length} recorded order fills</span>
+        <div className="p-3.5 bg-[#F8FAFC] border-t border-[#CBD5E1] flex flex-wrap justify-between text-xs text-slate-500 font-mono gap-2">
+          <span>
+            Showing {filteredTrades.length} of {trades.length} recorded order fills (Buys:{' '}
+            {trades.filter((t) => t.action === 'BUY').length} • Sells:{' '}
+            {trades.filter((t) => t.action === 'SELL').length})
+          </span>
           <span className="text-slate-600 font-sans">Audit hash: SHA256-verified</span>
         </div>
       </div>

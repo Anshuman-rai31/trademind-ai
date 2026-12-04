@@ -57,6 +57,7 @@ class BacktestService:
         initial_capital: float = 100000.0,
         parameters: Optional[Dict[str, Any]] = None,
         sync: bool = False,
+        user_id: str = "default_user",
     ) -> BacktestRun:
         """Create a backtest record in SQLite and dispatch execution."""
         clean_strategy = strategy_type.strip().lower()
@@ -91,6 +92,7 @@ class BacktestService:
         }
 
         backtest = BacktestRun(
+            user_id=str(user_id).strip() if user_id and str(user_id).strip() else "default_user",
             name=name.strip(),
             symbol=symbol.strip().upper(),
             strategy_type=clean_strategy,

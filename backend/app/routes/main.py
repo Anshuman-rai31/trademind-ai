@@ -17,10 +17,21 @@ DIST_DIR = PROJECT_ROOT / "static" / "dist"
 ASSETS_DIR = DIST_DIR / "assets"
 
 
+def _is_within_directory(base_dir: Path, target: Path) -> bool:
+    """Verify resolved target stays strictly inside resolved base_dir."""
+    try:
+        base_resolved = str(base_dir.resolve())
+        target_resolved = str(target.resolve())
+        return os.path.commonpath([base_resolved, target_resolved]) == base_resolved
+    except (OSError, ValueError):
+        return False
+
+
 @main_bp.route("/assets/<path:filename>", methods=["GET"])
 def serve_dist_assets(filename: str):
     """Serve compiled Vite assets (JS, CSS, images, fonts)."""
-    if (ASSETS_DIR / filename).is_file():
+    candidate = ASSETS_DIR / filename
+    if _is_within_directory(ASSETS_DIR, candidate) and candidate.is_file():
         return send_from_directory(str(ASSETS_DIR), filename)
     abort(404)
 
@@ -67,9 +78,9 @@ def spa_fallback(path: str):
     if path.startswith("api/") or path.startswith("static/") or path == "health" or path == "api/health":
         abort(404)
 
-    # Check if direct file exists in dist
+    # Check if direct file exists safely inside dist
     candidate = DIST_DIR / path
-    if candidate.is_file():
+    if _is_within_directory(DIST_DIR, candidate) and candidate.is_file():
         return send_from_directory(str(DIST_DIR), path)
 
     # Serve React SPA index.html

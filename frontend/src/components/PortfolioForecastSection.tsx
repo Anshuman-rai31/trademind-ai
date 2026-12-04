@@ -52,11 +52,11 @@ export const PortfolioForecastSection: React.FC<PortfolioForecastSectionProps> =
           [portfolioNameOrId]: res.data!,
         }));
       } else if (!currentForecast) {
-        setError(res.message || 'Failed to generate AI predictions for this portfolio.');
+        setError(res.message || 'Failed to generate portfolio projections.');
       }
     } catch (err: any) {
       if (!currentForecast) {
-        setError(err?.message || 'Error communicating with AI forecasting engine.');
+        setError(err?.message || 'Unable to load portfolio projections right now.');
       }
     } finally {
       setIsRefreshing(false);
@@ -83,7 +83,7 @@ export const PortfolioForecastSection: React.FC<PortfolioForecastSectionProps> =
           [portfolioNameOrId]: res.data!,
         }));
       } else if (!forecastsMap[portfolioNameOrId]) {
-        setError(res.message || 'Failed to generate AI predictions.');
+        setError(res.message || 'Failed to load portfolio projections.');
       }
       setLoading(false);
       setIsRefreshing(false);
@@ -100,9 +100,9 @@ export const PortfolioForecastSection: React.FC<PortfolioForecastSectionProps> =
         <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-black/5 text-slate-800 animate-spin mb-3">
           <RefreshCw className="w-6 h-6" />
         </div>
-        <h4 className="text-sm font-bold text-slate-900">Evaluating RL Policy Horizons...</h4>
+        <h4 className="text-sm font-bold text-slate-900">Calculating Portfolio Projections...</h4>
         <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-          Evaluating quantitative PPO model against real-time NSE market indicators for portfolio{' '}
+          Calculating multi-horizon projections from live NSE prices and technical indicators for portfolio{' '}
           <strong>{portfolioDisplayName}</strong>.
         </p>
       </div>
@@ -151,11 +151,11 @@ export const PortfolioForecastSection: React.FC<PortfolioForecastSectionProps> =
               <BrainCircuit className="w-4 h-4 text-emerald-400" />
             </div>
             <h3 className="text-base font-bold text-slate-900">
-              AI Multi-Horizon Forecast: <span className="text-emerald-600 font-mono">{forecast.portfolio_name}</span>
+              Multi-Horizon Outlook: <span className="text-emerald-600 font-mono">{forecast.portfolio_name}</span>
             </h3>
             <span className="text-[10px] font-mono bg-emerald-50 text-emerald-800 px-2.5 py-0.5 rounded-full border border-emerald-200 font-bold flex items-center gap-1">
               <Sparkles className="w-3 h-3 text-emerald-600" />
-              Quantitative Alpha Model (PPO)
+              Quantitative Trend Model
             </span>
             {forecast.is_hypothetical && (
               <span className="text-[10px] font-mono bg-amber-50 text-amber-800 px-2.5 py-0.5 rounded-full border border-amber-200 font-bold flex items-center gap-1">
@@ -179,17 +179,17 @@ export const PortfolioForecastSection: React.FC<PortfolioForecastSectionProps> =
                 ? 'bg-slate-900 text-white'
                 : 'bg-slate-100 hover:bg-slate-200 text-slate-800'
             }`}
-            title="Inspect RL policy validation return, Sharpe ratio, and reward curves"
+            title="View historical strategy validation returns and drawdown curve"
           >
             <Activity className="w-3.5 h-3.5 text-emerald-500" />
-            <span>{showTrainingCurve ? 'Hide Reward Curve' : '📈 Model Reward Curve'}</span>
+            <span>{showTrainingCurve ? 'Hide Reward Curve' : '📈 Strategy Validation Curve'}</span>
           </button>
 
           <button
             onClick={handleRecalculate}
             disabled={loading || isRefreshing}
             className="px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-            title="Refresh RL predictions with latest real-time prices"
+            title="Refresh projections with latest market prices"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
             <span>{isRefreshing ? 'Recalculating...' : 'Recalculate Horizons'}</span>
@@ -318,7 +318,7 @@ export const PortfolioForecastSection: React.FC<PortfolioForecastSectionProps> =
           <div>
             <h4 className="text-sm font-bold text-slate-900">Stock HOLD vs SELL Decisions &amp; Horizon Valuations</h4>
             <p className="text-xs text-slate-500">
-              Deterministic inference from trained PPO actor policy on technical indicators (RSI, Returns, MACD, Volatility).
+              Calculated from live technical indicators including RSI, recent returns, MACD, and price volatility.
             </p>
           </div>
 
@@ -366,7 +366,7 @@ export const PortfolioForecastSection: React.FC<PortfolioForecastSectionProps> =
                 <th className="py-3 px-3">Shares</th>
                 <th className="py-3 px-3">Current Price</th>
                 <th className="py-3 px-3">Current Value</th>
-                <th className="py-3 px-4">RL Decision</th>
+                <th className="py-3 px-4">Action Signal</th>
                 {(activeHorizonTab === 'all' || activeHorizonTab === '1_day') && (
                   <th className="py-3 px-4">1-Day Forecast</th>
                 )}

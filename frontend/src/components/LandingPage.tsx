@@ -1,317 +1,327 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowDownLeft,
-  ArrowLeft,
-  ArrowUpRight,
-  BarChart2,
-  CandlestickChart,
+  ArrowRight,
   ChevronDown,
-  FileText,
-  Layers,
-  Lock,
-  LogIn,
-  PieChart,
-  Plus,
-  QrCode,
-  ShieldCheck,
-  Star,
+  Search,
   TrendingDown,
   TrendingUp,
   UserPlus,
-  Zap,
+  Wallet,
 } from 'lucide-react';
+
+import { AlpineValleyBackdrop, MistyBotanicalBackdrop } from './AureliaBackdrops';
 
 interface LandingPageProps {
   onLoginClick: () => void;
   onRegisterClick: () => void;
 }
 
-const TICKER_ITEMS = [
-  { symbol: 'RELIANCE', price: 1373.9, change: 1.42 },
-  { symbol: 'TCS', price: 2517.3, change: 0.88 },
-  { symbol: 'INFY', price: 1138.0, change: -0.45 },
-  { symbol: 'ICICIBANK', price: 1262.5, change: 1.94 },
-  { symbol: 'HDFCBANK', price: 1685.0, change: 0.62 },
-  { symbol: 'SBIN', price: 810.0, change: 1.15 },
-  { symbol: 'BHARTIARTL', price: 1560.0, change: 2.08 },
-  { symbol: 'ITC', price: 475.2, change: -0.21 },
+interface LandingStockItem {
+  symbol: string;
+  name: string;
+  sector: string;
+  price: number;
+  change: number;
+  allocation: number;
+  badgeColor: string;
+  ringColor: string;
+  path: string;
+}
+
+const DEFAULT_NSE_SHOWCASE: LandingStockItem[] = [
+  {
+    symbol: 'RELIANCE',
+    name: 'Reliance Industries',
+    sector: 'Energy',
+    price: 1373.9,
+    change: 1.42,
+    allocation: 36,
+    badgeColor: '#F7931A',
+    ringColor: '#F7931A',
+    path: 'M2,24 L16,20 L30,22 L44,14 L58,16 L72,8 L86,4',
+  },
+  {
+    symbol: 'TCS',
+    name: 'Tata Consultancy',
+    sector: 'IT Services',
+    price: 2517.3,
+    change: 0.88,
+    allocation: 26,
+    badgeColor: '#627EEA',
+    ringColor: '#627EEA',
+    path: 'M2,22 L16,19 L30,17 L44,18 L58,12 L72,9 L86,6',
+  },
+  {
+    symbol: 'INFY',
+    name: 'Infosys',
+    sector: 'IT Services',
+    price: 1169.9,
+    change: -0.45,
+    allocation: 20,
+    badgeColor: '#345D9D',
+    ringColor: '#117A37',
+    path: 'M2,8 L16,12 L30,10 L44,17 L58,15 L72,20 L86,22',
+  },
+  {
+    symbol: 'ICICIBANK',
+    name: 'ICICI Bank',
+    sector: 'Banking',
+    price: 1262.5,
+    change: 1.94,
+    allocation: 18,
+    badgeColor: '#1A1C19',
+    ringColor: '#42643F',
+    path: 'M2,25 L16,21 L30,18 L44,14 L58,10 L72,7 L86,3',
+  },
+  {
+    symbol: 'HDFCBANK',
+    name: 'HDFC Bank',
+    sector: 'Banking',
+    price: 1685.0,
+    change: 0.62,
+    allocation: 15,
+    badgeColor: '#42643F',
+    ringColor: '#42643F',
+    path: 'M2,20 L16,21 L30,16 L44,15 L58,11 L72,10 L86,7',
+  },
+  {
+    symbol: 'SBIN',
+    name: 'State Bank of India',
+    sector: 'Banking',
+    price: 810.0,
+    change: 1.15,
+    allocation: 14,
+    badgeColor: '#546251',
+    ringColor: '#117A37',
+    path: 'M2,23 L16,19 L30,20 L44,14 L58,12 L72,8 L86,5',
+  },
+  {
+    symbol: 'BHARTIARTL',
+    name: 'Bharti Airtel',
+    sector: 'Telecom',
+    price: 1560.0,
+    change: 2.08,
+    allocation: 22,
+    badgeColor: '#7F4C5E',
+    ringColor: '#117A37',
+    path: 'M2,26 L16,22 L30,17 L44,15 L58,9 L72,6 L86,2',
+  },
+  {
+    symbol: 'ITC',
+    name: 'ITC Limited',
+    sector: 'FMCG',
+    price: 475.2,
+    change: -0.21,
+    allocation: 12,
+    badgeColor: '#5A7D56',
+    ringColor: '#C81E1E',
+    path: 'M2,12 L16,14 L30,13 L44,16 L58,15 L72,17 L86,18',
+  },
 ];
+
+interface ChartDayPoint {
+  day: string;
+  x: number;
+  y: number;
+  pctLeft: string;
+  delta: string;
+}
+
+const CHART_SERIES_BY_PERIOD: Record<
+  'Monthly' | 'Weekly' | 'Yearly',
+  {
+    navWhole: string;
+    navDecimal: string;
+    incomePath: string;
+    benchmarkPath: string;
+    days: ChartDayPoint[];
+  }
+> = {
+  Monthly: {
+    navWhole: '₹1,02,642',
+    navDecimal: '.25',
+    incomePath: 'M 10 126 C 65 82, 105 86, 155 102 C 205 118, 240 124, 285 96 C 320 74, 365 118, 415 88 C 465 58, 500 124, 550 84',
+    benchmarkPath: 'M 10 120 C 60 112, 95 72, 145 78 C 195 84, 225 118, 275 102 C 325 86, 360 66, 410 92 C 460 118, 505 88, 550 72',
+    days: [
+      { day: 'Mon', x: 40, y: 102, pctLeft: '7%', delta: '+₹420 (+0.42%)' },
+      { day: 'Tue', x: 120, y: 92, pctLeft: '21%', delta: '+₹1,110 (+1.11%)' },
+      { day: 'Wed', x: 210, y: 114, pctLeft: '38%', delta: '-₹310 (-0.31%)' },
+      { day: 'Thu', x: 320, y: 84, pctLeft: '57%', delta: '+₹2,642 (+2.64%)' },
+      { day: 'Fri', x: 400, y: 94, pctLeft: '71%', delta: '+₹1,890 (+1.89%)' },
+      { day: 'Sat', x: 475, y: 88, pctLeft: '85%', delta: '+₹2,120 (+2.12%)' },
+      { day: 'Sun', x: 540, y: 88, pctLeft: '93%', delta: '+₹2,950 (+2.95%)' },
+    ],
+  },
+  Weekly: {
+    navWhole: '₹1,01,480',
+    navDecimal: '.90',
+    incomePath: 'M 10 132 C 65 118, 105 94, 155 88 C 205 82, 245 105, 290 92 C 335 79, 375 95, 425 72 C 475 49, 510 80, 550 66',
+    benchmarkPath: 'M 10 128 C 60 122, 100 108, 150 100 C 200 92, 240 110, 285 102 C 330 94, 370 88, 420 84 C 470 80, 510 90, 550 82',
+    days: [
+      { day: 'Mon', x: 40, y: 120, pctLeft: '7%', delta: '+₹210 (+0.21%)' },
+      { day: 'Tue', x: 120, y: 95, pctLeft: '21%', delta: '+₹680 (+0.68%)' },
+      { day: 'Wed', x: 210, y: 88, pctLeft: '38%', delta: '+₹910 (+0.91%)' },
+      { day: 'Thu', x: 320, y: 82, pctLeft: '57%', delta: '+₹1,480 (+1.48%)' },
+      { day: 'Fri', x: 400, y: 78, pctLeft: '71%', delta: '+₹1,740 (+1.74%)' },
+      { day: 'Sat', x: 475, y: 66, pctLeft: '85%', delta: '+₹2,050 (+2.05%)' },
+      { day: 'Sun', x: 540, y: 68, pctLeft: '93%', delta: '+₹1,980 (+1.98%)' },
+    ],
+  },
+  Yearly: {
+    navWhole: '₹1,18,920',
+    navDecimal: '.40',
+    incomePath: 'M 10 144 C 70 132, 115 112, 165 98 C 215 84, 250 96, 300 72 C 350 48, 390 64, 435 46 C 480 28, 515 44, 550 32',
+    benchmarkPath: 'M 10 148 C 65 138, 110 125, 160 118 C 210 111, 245 115, 295 102 C 345 89, 385 95, 430 82 C 475 69, 510 74, 550 66',
+    days: [
+      { day: 'Mon', x: 40, y: 136, pctLeft: '7%', delta: '+₹4,120 (+4.12%)' },
+      { day: 'Tue', x: 120, y: 112, pctLeft: '21%', delta: '+₹7,450 (+7.45%)' },
+      { day: 'Wed', x: 210, y: 90, pctLeft: '38%', delta: '+₹11,200 (+11.2%)' },
+      { day: 'Thu', x: 320, y: 64, pctLeft: '57%', delta: '+₹18,920 (+18.9%)' },
+      { day: 'Fri', x: 400, y: 56, pctLeft: '71%', delta: '+₹19,640 (+19.6%)' },
+      { day: 'Sat', x: 475, y: 38, pctLeft: '85%', delta: '+₹22,180 (+22.1%)' },
+      { day: 'Sun', x: 540, y: 34, pctLeft: '93%', delta: '+₹23,410 (+23.4%)' },
+    ],
+  },
+};
 
 const FAQ_ITEMS = [
   {
-    q: 'What makes TRADEMIND different?',
-    a: 'TradeMind removes noisy clutter and only surfaces essential market prices, portfolio weights, and clear multi-horizon projections to help you make disciplined decisions without overthinking.',
+    q: 'What can I do on TradeMind?',
+    a: 'Track live NSE prices, build your own stock baskets, check trend signals, and practice buying, selling, and rebalancing with virtual capital.',
   },
   {
-    q: 'Is TRADEMIND secure?',
-    a: 'Yes. Every account signs in through encrypted Firebase authentication with isolated portfolio storage, ensuring your holdings, watchlists, and wallet history stay private.',
+    q: 'Do I need real money to start?',
+    a: 'No. Every account starts with ₹1,00,000 in virtual capital so you can learn and test strategies risk-free.',
   },
   {
-    q: 'What should I prepare to get started?',
-    a: 'Just an email address or Google account. Once signed in, you can create custom NSE stock baskets and test strategies immediately using your virtual Trading Wallet.',
-  },
-  {
-    q: 'Can I rebalance my stock buckets automatically?',
-    a: 'Yes. Switch seamlessly between Target Weights, Conviction Alpha, or Risk-Parity allocation modes and preview exact Rupee orders before execution.',
-  },
-  {
-    q: 'Is real money required to explore the platform?',
-    a: 'No. TradeMind runs inside a paper-trading environment denominated in Indian Rupees (₹), so you can simulate deposits, chart analysis, and risk limits safely.',
+    q: 'Are my stock baskets and trades saved privately?',
+    a: 'Yes. Your baskets, holdings, and full BUY and SELL order history stay saved strictly to your own account.',
   },
 ];
 
-const TESTIMONIALS = [
-  {
-    quote: 'Cleanest NSE portfolio view I have ever used',
-    author: 'Ananya Mehta',
-    initials: 'AM',
-    bg: 'from-amber-400 to-orange-500',
-    offset: 'md:translate-y-4',
-  },
-  {
-    quote: 'Easy 5-stars from me',
-    author: 'Rohan Kulkarni',
-    initials: 'RK',
-    bg: 'from-emerald-400 to-teal-600',
-    offset: 'md:-translate-y-6',
-  },
-  {
-    quote: 'Rebalanced my entire Nifty basket in under two minutes',
-    author: 'Vikram Nair',
-    initials: 'VN',
-    bg: 'from-sky-400 to-indigo-600',
-    offset: 'md:translate-y-2',
-  },
-];
-
-// Reusable subtle scroll reveal
-const Reveal: React.FC<{ children: React.ReactNode; className?: string; delayMs?: number }> = ({
-  children,
-  className = '',
-  delayMs = 0,
-}) => {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setVisible(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.12 }
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <div
-      ref={ref}
-      style={{ transitionDelay: `${delayMs}ms` }}
-      className={`transition-all duration-700 ease-out ${
-        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-      } ${className}`}
-    >
-      {children}
-    </div>
-  );
-};
-
-// Reusable Treemap Phone Screen for Sections 2 & 3
-const AssetAllocationPhone: React.FC<{
-  onAction: () => void;
-  compact?: boolean;
-}> = ({ onAction, compact = false }) => (
-  <div className="w-[275px] sm:w-[295px] rounded-[42px] p-[8px] bg-gradient-to-b from-[#45474F] via-[#222328] to-[#111215] border border-white/15 shadow-[0_30px_80px_rgba(0,0,0,0.85)]">
-    <div className="rounded-[34px] bg-[#121317] p-4 space-y-3.5 text-white border border-white/5 overflow-hidden">
-      {/* Status Bar */}
-      <div className="flex items-center justify-between text-[10px] font-semibold text-zinc-300 px-1">
-        <span>12:21</span>
-        <div className="w-20 h-4.5 bg-black rounded-full flex items-center justify-end px-2">
-          <span className="w-1.5 h-1.5 rounded-full bg-zinc-800" />
-        </div>
-        <span>5G</span>
-      </div>
-
-      {/* User Avatar + Elite Member Pill */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#FDE047] to-[#F59E0B] text-black font-black text-xs flex items-center justify-center shadow">
-            RS
-          </div>
-          <div>
-            <div className="text-xs font-bold text-white leading-tight">Rohan Sharma</div>
-            <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-[#FACC15] text-black text-[9px] font-extrabold">
-              Elite member
-            </span>
-          </div>
-        </div>
-        <div className="w-7 h-7 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400">
-          <QrCode className="w-3.5 h-3.5" />
-        </div>
-      </div>
-
-      {/* Position Balance */}
-      <div className="flex items-end justify-between">
-        <div>
-          <span className="text-[9px] font-mono uppercase tracking-wider text-zinc-500 block">
-            Position
-          </span>
-          <div className="text-2xl font-extrabold font-mono text-white tracking-tight mt-0.5">
-            ₹1,37,470
-          </div>
-        </div>
-        <div className="text-right font-mono text-[10px] font-bold text-emerald-400">
-          <div>+37.47%</div>
-          <div>+₹37,470</div>
-        </div>
-      </div>
-
-      {/* Signature Gold Action Pill Bar */}
-      <div className="bg-gradient-to-r from-[#FDE047] via-[#FACC15] to-[#F59E0B] text-black rounded-full py-2 px-3 flex items-center justify-between font-bold text-[11px] shadow-[0_6px_20px_rgba(250,204,21,0.28)]">
-        <button
-          type="button"
-          onClick={onAction}
-          className="flex items-center gap-1 px-2 py-0.5 rounded-full hover:bg-black/10 transition cursor-pointer"
-        >
-          <ArrowUpRight className="w-3.5 h-3.5" />
-          <span>Withdraw</span>
-        </button>
-        <div className="w-6 h-6 rounded-md bg-black/10 flex items-center justify-center">
-          <QrCode className="w-3.5 h-3.5" />
-        </div>
-        <button
-          type="button"
-          onClick={onAction}
-          className="flex items-center gap-1 px-2 py-0.5 rounded-full hover:bg-black/10 transition cursor-pointer"
-        >
-          <span>Deposit</span>
-          <ArrowDownLeft className="w-3.5 h-3.5" />
-        </button>
-      </div>
-
-      {/* Asset Distribution Golden Treemap Grid */}
-      <div className="space-y-2 pt-1">
-        <span className="text-[9px] font-mono uppercase tracking-wider text-zinc-500 block">
-          Asset Distribution
-        </span>
-
-        <div className="grid grid-cols-12 gap-1.5">
-          {/* Large RELIANCE Tile */}
-          <button
-            type="button"
-            onClick={onAction}
-            className="col-span-6 h-24 rounded-xl bg-gradient-to-br from-[#FDE047] to-[#EA580C]/85 p-2.5 text-left flex flex-col justify-between hover:brightness-105 transition cursor-pointer"
-          >
-            <div className="w-6 h-6 rounded-full bg-black text-[#FACC15] font-black text-[10px] flex items-center justify-center">
-              R
-            </div>
-            <div>
-              <div className="text-[10px] font-bold text-black/75">RELIANCE</div>
-              <div className="text-xs font-extrabold font-mono text-black">₹51,120</div>
-            </div>
-          </button>
-
-          {/* Middle Column: TCS + INFY */}
-          <div className="col-span-3 flex flex-col gap-1.5">
-            <button
-              type="button"
-              onClick={onAction}
-              className="flex-1 rounded-xl bg-gradient-to-br from-[#FEF08A] to-[#FACC15] p-1.5 text-left flex flex-col justify-between hover:brightness-105 transition cursor-pointer"
-            >
-              <span className="w-4 h-4 rounded-full bg-sky-600 text-white text-[8px] font-bold flex items-center justify-center">
-                T
-              </span>
-              <span className="text-[9px] font-extrabold font-mono text-black">₹23.8k</span>
-            </button>
-            <button
-              type="button"
-              onClick={onAction}
-              className="flex-1 rounded-xl bg-gradient-to-br from-[#FDE047] to-[#F59E0B] p-1.5 text-left flex flex-col justify-between hover:brightness-105 transition cursor-pointer"
-            >
-              <span className="w-4 h-4 rounded-full bg-amber-900 text-white text-[8px] font-bold flex items-center justify-center">
-                I
-              </span>
-              <span className="text-[9px] font-extrabold font-mono text-black">₹21.4k</span>
-            </button>
-          </div>
-
-          {/* Right Tall Tile: HDFC */}
-          <button
-            type="button"
-            onClick={onAction}
-            className="col-span-3 h-24 rounded-xl bg-gradient-to-b from-[#FDE047] to-[#D97706] p-1.5 text-left flex flex-col justify-between hover:brightness-105 transition cursor-pointer"
-          >
-            <span className="w-5 h-5 rounded-full bg-emerald-600 text-white text-[9px] font-bold flex items-center justify-center">
-              H
-            </span>
-            <span className="text-[9px] font-extrabold font-mono text-black">₹18.2k</span>
-          </button>
-        </div>
-
-        {!compact && (
-          <>
-            <div className="grid grid-cols-12 gap-1.5">
-              <div className="col-span-4 h-12 rounded-xl bg-gradient-to-br from-[#FDE047] to-[#F59E0B] p-1.5 flex flex-col justify-between text-black">
-                <span className="text-[8px] font-bold">SBI</span>
-                <span className="text-[9px] font-extrabold font-mono">₹9.4k</span>
-              </div>
-              <div className="col-span-5 h-12 rounded-xl bg-gradient-to-br from-[#FACC15] to-[#D97706] p-1.5 flex flex-col justify-between text-black">
-                <span className="text-[8px] font-bold">ICICI</span>
-                <span className="text-[9px] font-extrabold font-mono">₹13.5k</span>
-              </div>
-              <button
-                type="button"
-                onClick={onAction}
-                className="col-span-3 h-12 rounded-xl bg-white/5 border border-white/10 hover:border-[#FACC15]/50 flex flex-col items-center justify-center text-[8px] text-zinc-400 hover:text-white transition cursor-pointer"
-              >
-                <Plus className="w-3 h-3 mb-0.5" />
-                <span>Add</span>
-              </button>
-            </div>
-
-            {/* Bottom Tab Bar inside phone */}
-            <div className="pt-2 border-t border-white/8 flex items-center justify-around text-zinc-500">
-              <PieChart className="w-4 h-4 text-[#FACC15]" />
-              <BarChart2 className="w-4 h-4" />
-              <FileText className="w-4 h-4" />
-            </div>
-          </>
-        )}
-      </div>
-    </div>
-  </div>
-);
+function buildSparklinePath(closes: number[]): string {
+  if (!closes || closes.length < 2) return 'M2,18 L86,10';
+  const min = Math.min(...closes);
+  const max = Math.max(...closes);
+  const span = max - min || 1;
+  return closes
+    .map((v, idx) => {
+      const x = 2 + (idx / (closes.length - 1)) * 84;
+      const y = 24 - ((v - min) / span) * 20;
+      return `${idx === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(' ');
+}
 
 export const LandingPage: React.FC<LandingPageProps> = ({
   onLoginClick,
   onRegisterClick,
 }) => {
+  const [stocks, setStocks] = useState<LandingStockItem[]>(DEFAULT_NSE_SHOWCASE);
+  const [stackExpanded, setStackExpanded] = useState<boolean>(true);
+
+  const periods: Array<'Monthly' | 'Weekly' | 'Yearly'> = ['Monthly', 'Weekly', 'Yearly'];
+  const [periodIdx, setPeriodIdx] = useState<number>(0);
+  const [selectedDayIdx, setSelectedDayIdx] = useState<number>(3);
+
+  const [searchTerm, setSearchTerm] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [marketFilter, setMarketFilter] = useState<'all' | 'gainers' | 'losers'>('all');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [tilt, setTilt] = useState<{ rx: number; ry: number; mx: number; my: number }>({
-    rx: 0,
-    ry: 0,
-    mx: 50,
-    my: 40,
-  });
 
-  const marqueeStocks = useMemo(() => [...TICKER_ITEMS, ...TICKER_ITEMS], []);
+  // Interactive SIP Calculator
+  const [monthlySip, setMonthlySip] = useState<number>(15000);
+  const [expectedReturn, setExpectedReturn] = useState<number>(14);
+  const [years, setYears] = useState<number>(5);
 
-  const handleHeroMouseMove = (e: React.MouseEvent<HTMLElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const xPct = ((e.clientX - rect.left) / rect.width) * 100;
-    const yPct = ((e.clientY - rect.top) / rect.height) * 100;
-    const rx = ((yPct - 50) / 50) * -7;
-    const ry = ((xPct - 50) / 50) * 9;
-    setTilt({ rx, ry, mx: xPct, my: yPct });
-  };
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
 
-  const resetTilt = () => setTilt((prev) => ({ ...prev, rx: 0, ry: 0 }));
+    fetch(
+      '/api/v1/realtime/universe?symbols=RELIANCE.NS,TCS.NS,INFY.NS,ICICIBANK.NS,HDFCBANK.NS,SBIN.NS,BHARTIARTL.NS,ITC.NS',
+      { signal: controller.signal }
+    )
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload) => {
+        if (!active || !payload?.data?.stocks || !Array.isArray(payload.data.stocks)) return;
+        const incoming = payload.data.stocks as Array<Record<string, unknown>>;
+        if (incoming.length === 0) return;
+
+        setStocks((prev) =>
+          prev.map((item) => {
+            const match = incoming.find((row) => {
+              const rawSym = String(row.symbol || '').replace('.NS', '').toUpperCase();
+              return rawSym === item.symbol;
+            });
+            if (!match) return item;
+            const livePrice = Number(match.price ?? match.last_price ?? item.price);
+            const liveChange = Number(match.change_pct ?? match.change_percent ?? item.change);
+            const spark = Array.isArray(match.sparkline)
+              ? (match.sparkline as number[]).map(Number).filter((n) => Number.isFinite(n))
+              : [];
+            return {
+              ...item,
+              price: Number.isFinite(livePrice) && livePrice > 0 ? livePrice : item.price,
+              change: Number.isFinite(liveChange) ? Number(liveChange.toFixed(2)) : item.change,
+              path: spark.length >= 2 ? buildSparklinePath(spark) : item.path,
+            };
+          })
+        );
+      })
+      .catch(() => {
+        // Fallback values remain cleanly visible if offline
+      })
+      .finally(() => clearTimeout(timer));
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, []);
+
+  const currentPeriod = periods[periodIdx];
+  const currentChart = CHART_SERIES_BY_PERIOD[currentPeriod];
+  const activeDay = currentChart.days[selectedDayIdx] || currentChart.days[3];
+
+  const heroStackStocks = useMemo(() => stocks.slice(0, 4), [stocks]);
+
+  const searchMatches = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return stocks.slice(0, 5);
+    return stocks.filter(
+      (s) =>
+        s.symbol.toLowerCase().includes(q) ||
+        s.name.toLowerCase().includes(q) ||
+        s.sector.toLowerCase().includes(q)
+    );
+  }, [searchTerm, stocks]);
+
+  const filteredStocks = useMemo(() => {
+    if (marketFilter === 'gainers') return stocks.filter((s) => s.change >= 0);
+    if (marketFilter === 'losers') return stocks.filter((s) => s.change < 0);
+    return stocks;
+  }, [marketFilter, stocks]);
+
+  const sipProjection = useMemo(() => {
+    const months = years * 12;
+    const monthlyRate = expectedReturn / 12 / 100;
+    const invested = monthlySip * months;
+    const futureValue =
+      monthlyRate > 0
+        ? monthlySip * ((Math.pow(1 + monthlyRate, months) - 1) / monthlyRate) * (1 + monthlyRate)
+        : invested;
+    const returns = Math.max(0, futureValue - invested);
+    const returnsPct = futureValue > 0 ? Math.round((returns / futureValue) * 100) : 0;
+    return {
+      invested: Math.round(invested),
+      returns: Math.round(returns),
+      total: Math.round(futureValue),
+      returnsPct,
+    };
+  }, [monthlySip, expectedReturn, years]);
 
   const scrollTo = (id: string) => {
     const el = document.getElementById(id);
@@ -319,636 +329,737 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#09090B] text-white font-sans antialiased selection:bg-[#FACC15] selection:text-black overflow-x-hidden relative">
-      {/* Top Golden Ambient Header Glow */}
-      <div
-        className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[920px] h-[250px] opacity-40 blur-[110px]"
-        style={{
-          background:
-            'radial-gradient(ellipse at center, rgba(250, 204, 21, 0.45) 0%, rgba(245, 158, 11, 0.14) 45%, transparent 75%)',
-        }}
-      />
-
-      {/* 1. Floating Top Navbar */}
-      <header className="sticky top-0 z-40 backdrop-blur-xl bg-[#09090B]/75 border-b border-white/[0.05]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+    <div className="min-h-screen w-full flex flex-col bg-white text-[#1A1C19] font-aurelia-body antialiased selection:bg-[#D4E4CE] selection:text-[#1A1C19] overflow-x-hidden">
+      {/* 1. Floating Glass Pill Navbar */}
+      <header className="sticky top-0 z-40 flex justify-center px-4 pt-5 pointer-events-none">
+        <nav
+          aria-label="Primary navigation"
+          className="pointer-events-auto inline-flex items-center gap-3 sm:gap-5 md:gap-7 rounded-full bg-white/90 backdrop-blur-md border border-[#C2C8BD]/45 shadow-lg px-3.5 sm:px-4 py-1.5"
+        >
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="flex items-center gap-2.5 cursor-pointer group"
+            aria-label="TradeMind Home"
+            className="inline-flex items-center gap-2 pr-1 cursor-pointer group shrink-0"
           >
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-b from-[#FDE047] to-[#F59E0B] flex items-center justify-center shadow-[0_0_20px_rgba(250,204,21,0.35)] group-hover:scale-105 transition">
-              <svg className="w-4.5 h-4.5 fill-black" viewBox="0 0 24 24">
-                <path d="M18.6 6.62c-1.44 0-2.8.56-3.77 1.58L12 11.08l-2.83-2.88c-.97-1.02-2.33-1.58-3.77-1.58C2.42 6.62 0 9.07 0 12.08s2.42 5.46 5.4 5.46c1.44 0 2.8-.56 3.77-1.58L12 13.08l2.83 2.88c.97 1.02 2.33 1.58 3.77 1.58 2.98 0 5.4-2.45 5.4-5.46s-2.42-5.46-5.4-5.46zm-13.2 8.72c-1.77 0-3.2-1.46-3.2-3.26s1.43-3.26 3.2-3.26c.86 0 1.67.34 2.27.97l2.19 2.29-2.19 2.29c-.6.63-1.41.97-2.27.97zm13.2 0c-.86 0-1.67-.34-2.27-.97l-2.19-2.29 2.19-2.29c.6-.63 1.41-.97 2.27-.97 1.77 0 3.2 1.46 3.2 3.26s-1.43 3.26-3.2 3.26z" />
+            <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#1A1C19] text-white group-hover:opacity-90 transition-opacity">
+              <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" />
               </svg>
-            </div>
-            <span className="text-sm sm:text-base font-extrabold tracking-[0.14em] uppercase text-white">
-              TRADEMIND
+            </span>
+            <span className="font-aurelia-display text-[15px] font-semibold tracking-tight text-[#1A1C19] hidden sm:inline">
+              TradeMind
             </span>
           </button>
 
-          <nav className="hidden md:flex items-center gap-1 bg-[#141519]/90 border border-white/10 rounded-full px-3 py-1 text-xs font-medium text-zinc-400">
-            {[
-              { label: 'Overview', id: 'section-bento' },
-              { label: 'Allocation', id: 'section-allocation' },
-              { label: 'Equities', id: 'section-equities' },
-              { label: 'Reviews', id: 'section-reviews' },
-              { label: 'FAQ', id: 'section-faq' },
-            ].map((item) => (
-              <button
-                key={item.label}
-                type="button"
-                onClick={() => scrollTo(item.id)}
-                className="px-3.5 py-1.5 rounded-full hover:text-white hover:bg-white/5 transition cursor-pointer"
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
+          <div className="hidden md:flex items-center gap-6">
+            <button
+              type="button"
+              onClick={() => scrollTo('portfolio-stack')}
+              className="text-[14px] font-medium text-[#424840] hover:text-[#1A1C19] transition-colors cursor-pointer"
+            >
+              Portfolio
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollTo('showcase')}
+              className="text-[14px] font-medium text-[#424840] hover:text-[#1A1C19] transition-colors cursor-pointer"
+            >
+              Showcase
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollTo('markets')}
+              className="text-[14px] font-medium text-[#424840] hover:text-[#1A1C19] transition-colors cursor-pointer"
+            >
+              Markets
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollTo('calculator')}
+              className="text-[14px] font-medium text-[#424840] hover:text-[#1A1C19] transition-colors cursor-pointer"
+            >
+              Planner
+            </button>
+          </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={onLoginClick}
-              className="px-4 py-2 rounded-full bg-white/8 hover:bg-white/15 border border-white/12 text-xs font-bold text-white transition flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-2 rounded-full text-[13px] font-medium text-[#424840] hover:text-[#1A1C19] hover:bg-[#F4F4EE] transition-colors cursor-pointer"
             >
-              <LogIn className="w-3.5 h-3.5 text-[#FACC15]" />
-              <span>Login</span>
+              Sign in
             </button>
-
             <button
               type="button"
               onClick={onRegisterClick}
-              className="shimmer-btn px-4 sm:px-5 py-2 rounded-full bg-gradient-to-r from-[#FDE047] to-[#F59E0B] hover:brightness-105 text-black text-xs font-extrabold shadow-[0_0_24px_rgba(250,204,21,0.28)] transition cursor-pointer"
+              className="inline-flex items-center justify-center rounded-full bg-white text-[#1A1C19] border border-[#42643F]/45 px-5 py-2 shadow-sm hover:bg-[#D4E4CE]/45 hover:border-[#42643F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#42643F] transition-colors text-[14px] font-medium cursor-pointer"
             >
               Get started
             </button>
           </div>
-        </div>
+        </nav>
       </header>
 
-      {/* 2. Hero Section */}
-      <section
-        onMouseMove={handleHeroMouseMove}
-        onMouseLeave={resetTilt}
-        className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 pt-10 sm:pt-14 pb-20 sm:pb-28"
-      >
-        <div
-          className="pointer-events-none absolute inset-0 transition-opacity duration-300 opacity-60"
-          style={{
-            background: `radial-gradient(520px circle at ${tilt.mx}% ${tilt.my}%, rgba(250, 204, 21, 0.08), transparent 65%)`,
-          }}
-        />
+      <main className="flex-1 flex flex-col">
+        {/* 2. Hero Section */}
+        <section
+          id="hero"
+          className="relative overflow-hidden pt-10 pb-16 flex flex-col items-center justify-between min-h-[760px]"
+        >
+          <MistyBotanicalBackdrop />
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center relative">
-          {/* Tilted Floating iPhone */}
-          <div className="lg:col-span-6 relative flex items-center justify-center min-h-[440px] sm:min-h-[520px]">
-            <div
-              className="absolute w-[340px] h-[340px] sm:w-[450px] sm:h-[450px] rounded-full blur-[90px] opacity-45 pointer-events-none"
-              style={{
-                background:
-                  'radial-gradient(circle, rgba(250, 204, 21, 0.65) 0%, rgba(245, 158, 11, 0.2) 55%, transparent 75%)',
-              }}
-            />
+          <div className="relative z-10 w-full max-w-4xl mx-auto px-6 pt-6 flex flex-col items-center text-center gap-6">
+            <div className="flex flex-col items-center gap-4">
+              <h1 className="font-aurelia-display text-[38px] leading-[1.08] sm:text-[54px] md:text-[60px] md:leading-[64px] tracking-[-1.8px] font-semibold text-[#1A1C19] text-balance">
+                <span className="block text-[#B8BEC4]">A New Way</span>
+                <span className="block text-[#1A1C19]">to Manage Your</span>
+                <span className="block text-[#1A1C19]">Equity Wealth</span>
+              </h1>
 
-            <svg
-              viewBox="0 0 600 480"
-              className="absolute inset-0 w-full h-full pointer-events-none animate-ray-pulse"
-              fill="none"
-            >
-              {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-                <path
-                  key={i}
-                  d={`M ${40 + i * 10} ${390 - i * 18} Q ${290} ${120 + i * 24} ${580} ${160 + i * 22}`}
-                  stroke="url(#heroRayGrad)"
-                  strokeWidth="1.1"
-                />
-              ))}
-              <defs>
-                <linearGradient id="heroRayGrad" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stopColor="#FACC15" stopOpacity="0.08" />
-                  <stop offset="45%" stopColor="#FACC15" stopOpacity="0.55" />
-                  <stop offset="100%" stopColor="#FACC15" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-            </svg>
-
-            <div className="animate-float-slow">
-              <div
-                style={{
-                  transform: `perspective(1100px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) rotateZ(-8deg)`,
-                  transition: 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)',
-                }}
-                className="relative w-[265px] sm:w-[295px] rounded-[46px] p-[9px] bg-gradient-to-b from-[#45474F] via-[#222328] to-[#111215] shadow-[0_35px_90px_rgba(0,0,0,0.88)] border border-white/20"
-              >
-                <div className="absolute -left-[3px] top-24 w-[3px] h-9 bg-zinc-500 rounded-l" />
-                <div className="absolute -left-[3px] top-36 w-[3px] h-12 bg-zinc-500 rounded-l" />
-                <div className="absolute -right-[3px] top-28 w-[3px] h-14 bg-zinc-500 rounded-r" />
-
-                <div className="relative rounded-[38px] overflow-hidden bg-gradient-to-br from-[#FDE047] via-[#FACC15] to-[#D97706] text-black h-[510px] sm:h-[545px] p-5 flex flex-col justify-between">
-                  <div className="flex items-center justify-between text-[10px] font-bold px-1 z-10">
-                    <span>12:21</span>
-                    <div className="w-20 h-5 bg-black rounded-full flex items-center justify-end px-2">
-                      <span className="w-2 h-2 rounded-full bg-zinc-800 border border-zinc-700" />
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <span className="w-2.5 h-2 rounded-xs bg-black/80" />
-                      <span className="w-3.5 h-2 rounded-xs border border-black bg-black/80" />
-                    </div>
-                  </div>
-
-                  <div className="absolute -top-6 -right-8 w-56 h-56 rounded-full bg-gradient-to-br from-[#FEF08A]/85 to-[#F59E0B]/30 blur-[1px]" />
-                  <div className="relative z-10 self-end mt-2 mr-1 w-20 h-20 rounded-full bg-gradient-to-br from-[#FB923C] to-[#EA580C] shadow-lg flex items-center justify-center border-2 border-white/30">
-                    <span className="text-3xl font-black text-white">₹</span>
-                  </div>
-
-                  <div className="relative z-10 space-y-3 my-auto pt-4">
-                    <h2 className="text-[28px] sm:text-[31px] font-extrabold leading-[1.06] tracking-tight text-zinc-950">
-                      There are
-                      <br />
-                      two edges.
-                      <br />
-                      One of them is
-                      <br />
-                      Discipline.
-                    </h2>
-                    <p className="text-[11px] leading-snug text-zinc-900/80 font-medium max-w-[190px]">
-                      Indian equities are in heat. Trade easy and securely with{' '}
-                      <span className="font-extrabold text-black">TRADEMIND&gt;&gt;</span>
-                    </p>
-                  </div>
-
-                  <div className="relative z-10 flex items-center justify-end pt-2">
-                    <button
-                      type="button"
-                      onClick={onLoginClick}
-                      className="w-11 h-11 rounded-full border border-black/40 hover:bg-black hover:text-[#FACC15] flex items-center justify-center transition cursor-pointer"
-                      aria-label="Open TradeMind Login"
-                    >
-                      <ArrowUpRight className="w-5 h-5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
+              <p className="text-[16px] leading-[24px] text-[#424840] max-w-md">
+                Track Indian stocks, organize custom baskets, and practice smart portfolio decisions in one clear workspace.
+              </p>
             </div>
-          </div>
 
-          {/* Right Editorial Headline */}
-          <div className="lg:col-span-6 space-y-6 text-left">
-            <h1 className="text-4xl sm:text-5xl xl:text-[58px] font-extrabold tracking-tight leading-[1.08] text-white">
-              <span className="italic font-bold text-[#FACC15]">Cleanest</span>{' '}
-              <span>equity</span>{' '}
-              <span className="inline-flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-gradient-to-br from-[#FB923C] to-[#EA580C] text-white text-xl sm:text-2xl font-black align-middle mx-1 shadow-[0_0_24px_rgba(249,115,22,0.45)]">
-                ₹
-              </span>
-              <br />
-              <span className="inline-flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-[#1C1D22] border border-white/15 text-[#FACC15] align-middle mr-2.5">
-                <CandlestickChart className="w-5 h-5" />
-              </span>
-              <span>trading &amp; investing</span>
-              <br />
-              <span>platform</span>{' '}
-              <span className="italic font-semibold text-zinc-200">ever</span>
-            </h1>
-
-            <p className="text-sm sm:text-base text-zinc-400 max-w-lg leading-relaxed">
-              Removing all unnecessary clutter, <strong className="text-zinc-200">TRADEMIND</strong> only
-              provides you the essentials. Quick trading, seamless effects &amp; user experience while
-              keeping maximum security.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-3.5 pt-2">
+            {/* Expandable Frosted Portfolio Stack */}
+            <div id="portfolio-stack" className="w-full max-w-sm flex flex-col gap-2 mt-2">
               <button
                 type="button"
-                onClick={onLoginClick}
-                className="shimmer-btn px-7 py-3.5 rounded-full bg-white hover:bg-[#FACC15] text-black text-xs sm:text-sm font-extrabold shadow-[0_10px_30px_rgba(255,255,255,0.12)] hover:scale-[1.03] transition flex items-center gap-2 cursor-pointer"
+                aria-expanded={stackExpanded}
+                onClick={() => setStackExpanded((v) => !v)}
+                className="w-full flex items-center justify-between gap-4 rounded-[16px] bg-white/95 backdrop-blur-md border border-white px-4 py-2.5 shadow-md hover:bg-white transition-colors cursor-pointer"
               >
-                <LogIn className="w-4 h-4" />
-                <span>Sign in to TradeMind</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onRegisterClick}
-                className="px-7 py-3.5 rounded-full bg-[#18191E] hover:bg-[#22242C] text-white border border-white/15 text-xs sm:text-sm font-bold hover:scale-[1.03] transition flex items-center gap-2 cursor-pointer"
-              >
-                <UserPlus className="w-4 h-4 text-[#FACC15]" />
-                <span>Create Account</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 3. Live Moving NSE Ticker Ribbon */}
-      <div className="border-y border-white/8 bg-[#0E0F13]">
-        <div className="max-w-7xl mx-auto flex items-center overflow-hidden h-11">
-          <div className="px-4 h-full flex items-center gap-2 border-r border-white/10 bg-[#121318] shrink-0 z-10">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-            </span>
-            <span className="text-[11px] font-mono font-bold text-emerald-400 tracking-wider">NSE LIVE</span>
-          </div>
-          <div className="flex-1 overflow-hidden relative flex items-center">
-            <div className="animate-ticker-tape flex items-center gap-8 whitespace-nowrap">
-              {marqueeStocks.map((stock, idx) => {
-                const isUp = stock.change >= 0;
-                return (
-                  <button
-                    key={`${stock.symbol}-${idx}`}
-                    type="button"
-                    onClick={onLoginClick}
-                    className="flex items-center gap-2.5 text-xs font-mono hover:opacity-80 transition cursor-pointer"
+                <span className="flex items-center gap-2.5">
+                  <span
+                    className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#1A1C19] text-white shrink-0"
+                    aria-hidden="true"
                   >
-                    <span className="font-bold text-white">{stock.symbol}</span>
-                    <span className="text-zinc-300">
-                      ₹{stock.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </span>
-                    <span
-                      className={`inline-flex items-center gap-0.5 text-[11px] font-bold ${
-                        isUp ? 'text-emerald-400' : 'text-rose-400'
-                      }`}
-                    >
-                      {isUp ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-                      {isUp ? `+${stock.change}%` : `${stock.change}%`}
-                    </span>
-                  </button>
-                );
-              })}
+                    <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
+                      <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" />
+                    </svg>
+                  </span>
+                  <span className="text-[14px] font-medium text-[#1A1C19]">
+                    Your All-in-One Stock Portfolio
+                  </span>
+                </span>
+                <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" stroke="#E2E3DD" strokeWidth="2.5" />
+                  <circle cx="12" cy="12" r="9" stroke="#F7931A" strokeWidth="2.5" strokeDasharray="14 42" strokeDashoffset="0" strokeLinecap="round" />
+                  <circle cx="12" cy="12" r="9" stroke="#627EEA" strokeWidth="2.5" strokeDasharray="12 44" strokeDashoffset="-16" strokeLinecap="round" />
+                  <circle cx="12" cy="12" r="9" stroke="#117A37" strokeWidth="2.5" strokeDasharray="12 44" strokeDashoffset="-30" strokeLinecap="round" />
+                  <circle cx="12" cy="12" r="9" stroke="#42643F" strokeWidth="2.5" strokeDasharray="8 48" strokeDashoffset="-44" strokeLinecap="round" />
+                </svg>
+              </button>
+
+              {stackExpanded && (
+                <div className="flex flex-col gap-2">
+                  {heroStackStocks.map((asset) => {
+                    const isUp = asset.change >= 0;
+                    const dashFilled = Math.max(12, Math.min(48, Math.round((asset.allocation / 50) * 44)));
+                    return (
+                      <button
+                        key={asset.symbol}
+                        type="button"
+                        onClick={() => scrollTo('showcase')}
+                        className="w-full flex items-center justify-between gap-4 rounded-[16px] bg-white/95 backdrop-blur-md border border-white px-4 py-2.5 shadow-sm hover:bg-white hover:shadow-md transition-all cursor-pointer text-left"
+                      >
+                        <div className="flex items-center gap-3">
+                          <span
+                            style={{ backgroundColor: asset.badgeColor }}
+                            className="inline-flex items-center justify-center w-8 h-8 rounded-[8px] text-white text-[11px] font-aurelia-mono font-semibold shrink-0"
+                            aria-hidden="true"
+                          >
+                            {asset.symbol.slice(0, 3)}
+                          </span>
+                          <div>
+                            <div className="text-[15px] font-semibold leading-[20px] text-[#1A1C19]">
+                              {asset.symbol}
+                            </div>
+                            <div className="text-[12px] leading-[16px] font-medium text-[#424840]">
+                              {asset.name}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <div className="text-right tabular-nums">
+                            <div className="text-[15px] font-semibold leading-[20px] text-[#1A1C19] font-aurelia-mono">
+                              ₹{asset.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </div>
+                            <div
+                              className={`text-[12px] leading-[16px] font-medium font-aurelia-mono ${
+                                isUp ? 'text-[#117A37]' : 'text-[#C81E1E]'
+                              }`}
+                            >
+                              {isUp ? `+${asset.change.toFixed(2)}%` : `${asset.change.toFixed(2)}%`}
+                            </div>
+                          </div>
+
+                          <svg className="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9" stroke="#E2E3DD" strokeWidth="2" />
+                            <circle
+                              cx="12"
+                              cy="12"
+                              r="9"
+                              stroke={asset.ringColor}
+                              strokeWidth="2.2"
+                              strokeDasharray={`${dashFilled} 58`}
+                              strokeLinecap="round"
+                              transform="rotate(-90 12 12)"
+                            />
+                          </svg>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
-        </div>
-      </div>
 
-      {/* 4. SCREENSHOT 1 MATCH: 3-Card Bento Grid with Upright Phone Breaking Out of Top Card */}
-      <section id="section-bento" className="max-w-6xl mx-auto px-4 sm:px-8 pt-20 pb-16 space-y-5">
-        <Reveal>
-          {/* Top Full-Width Bento Card with Peeking Phone on Right */}
-          <div className="relative bg-[#131418] border border-white/10 rounded-[28px] p-7 sm:p-10 min-h-[260px] flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 overflow-visible">
-            {/* Subtle horizontal contour wave pattern inside card */}
-            <svg
-              viewBox="0 0 800 220"
-              className="absolute inset-0 w-full h-full pointer-events-none opacity-15"
-              fill="none"
+          <div className="relative z-10 mt-10">
+            <a
+              href="#showcase"
+              className="inline-flex items-center gap-2 rounded-full bg-white/85 backdrop-blur-sm px-4 py-1.5 shadow-sm hover:bg-white transition-colors"
             >
-              {[0, 1, 2, 3, 4].map((i) => (
-                <path
-                  key={i}
-                  d={`M0 ${60 + i * 28} Q 400 ${20 + i * 32} 800 ${80 + i * 24}`}
-                  stroke="#FACC15"
-                  strokeWidth="0.9"
-                />
-              ))}
-            </svg>
-
-            <div className="relative z-10 max-w-md space-y-4">
-              <div className="w-9 h-9 rounded-full bg-[#FACC15] text-black flex items-center justify-center shadow-[0_0_20px_rgba(250,204,21,0.35)]">
-                <Zap className="w-4.5 h-4.5 fill-black" />
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold italic tracking-tight text-white">
-                Quick actions &amp; asset allocation
-              </h2>
-              <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
-                Your dashboard only shows important actions and information. No unnecessary, cluttered info.
-              </p>
-            </div>
-
-            {/* Upright Phone Breaking Above Card Edge with Ambient Yellow Glow */}
-            <div className="relative z-20 lg:-mt-20 lg:-mb-8 mx-auto lg:mx-0">
-              <div
-                className="absolute -inset-6 rounded-full blur-[55px] opacity-35 pointer-events-none"
-                style={{ background: 'radial-gradient(circle, #FACC15, transparent 70%)' }}
-              />
-              <div className="relative hover:-translate-y-1.5 transition-transform duration-500">
-                <AssetAllocationPhone onAction={onLoginClick} compact />
-              </div>
-            </div>
+              <span className="text-[#42643F] text-[12px]" aria-hidden="true">
+                ✦
+              </span>
+              <span className="text-[11px] font-medium uppercase tracking-[1.2px] text-[#1A1C19]">
+                SCROLL TO EXPLORE
+              </span>
+              <span className="text-[#42643F] text-[12px]" aria-hidden="true">
+                ✦
+              </span>
+            </a>
           </div>
-        </Reveal>
+        </section>
 
-        {/* Bottom 2 Equal Cards: Maximum Security + Intuitive UX */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <Reveal delayMs={80}>
-            <div className="h-full bg-[#131418] border border-white/10 hover:border-white/20 transition rounded-[28px] p-7 sm:p-9 space-y-4">
-              <div className="w-9 h-9 rounded-full bg-[#FACC15] text-black flex items-center justify-center shadow-[0_0_20px_rgba(250,204,21,0.3)]">
-                <Lock className="w-4 h-4 stroke-[2.5]" />
-              </div>
-              <h3 className="text-xl sm:text-2xl font-extrabold italic text-white">Maximum security</h3>
-              <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed max-w-sm">
-                Transact however you want and should. Every session and simulated order stays isolated and
-                protected to your account.
-              </p>
-            </div>
-          </Reveal>
+        {/* 3. Scenic Portfolio Showcase Card */}
+        <section id="showcase" className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-16">
+          <div className="relative rounded-[24px] overflow-hidden shadow-2xl min-h-[540px] grid grid-cols-1 lg:grid-cols-12 items-end">
+            <AlpineValleyBackdrop />
 
-          <Reveal delayMs={160}>
-            <div className="h-full bg-[#131418] border border-white/10 hover:border-white/20 transition rounded-[28px] p-7 sm:p-9 space-y-4">
-              <div className="w-9 h-9 rounded-full bg-[#FACC15] text-black flex items-center justify-center shadow-[0_0_20px_rgba(250,204,21,0.3)]">
-                <Layers className="w-4 h-4 stroke-[2.5]" />
-              </div>
-              <h3 className="text-xl sm:text-2xl font-extrabold italic text-white">Intuitive UX</h3>
-              <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed max-w-sm">
-                No need to learn again. Our UX and UI cohesively work together so charts, baskets, and orders
-                feel natural from day one.
-              </p>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* 5. SCREENSHOT 2 MATCH: Full Allocation Phone Left + View Button Right, then Uncluttered Details Phone */}
-      <section id="section-allocation" className="max-w-5xl mx-auto px-4 sm:px-8 py-16 space-y-24">
-        {/* Row 1: Full Glowing Allocation Phone Left + Text & Gold Pill Right */}
-        <Reveal>
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 items-center">
-            <div className="md:col-span-6 relative flex justify-center">
-              <div
-                className="absolute w-72 h-96 rounded-full blur-[75px] opacity-40 pointer-events-none"
-                style={{ background: 'radial-gradient(circle, #FACC15, transparent 70%)' }}
-              />
-              <div className="relative hover:scale-[1.02] transition-transform duration-500">
-                <AssetAllocationPhone onAction={onLoginClick} />
-              </div>
-            </div>
-
-            <div className="md:col-span-6 space-y-4 text-left">
-              <h2 className="text-2xl sm:text-4xl font-extrabold italic leading-tight text-white">
-                Quick actions &amp; asset allocation
+            <div className="relative z-10 lg:col-span-5 p-7 sm:p-10 flex flex-col gap-4">
+              <h2 className="font-aurelia-display text-[28px] sm:text-[36px] leading-[1.16] tracking-[-0.9px] font-semibold text-white text-balance">
+                Your Stock Portfolio, Smarter and Simpler
               </h2>
-              <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed max-w-md">
-                A summary of your equities on the dashboard, sorted by valuation. You can move weights around
-                and add stocks quickly, or rebalance and deposit seamlessly.
+              <p className="text-[16px] leading-[24px] text-white/90 max-w-md">
+                See real-time market movements, clean charts, and clear portfolio insights — built so every decision feels effortless.
               </p>
               <div className="pt-2">
                 <button
                   type="button"
-                  onClick={onLoginClick}
-                  className="shimmer-btn px-6 py-2.5 rounded-full bg-gradient-to-r from-[#FDE047] to-[#F59E0B] text-black text-xs font-extrabold shadow-[0_0_24px_rgba(250,204,21,0.3)] hover:brightness-105 transition cursor-pointer"
+                  onClick={onRegisterClick}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#D4E4CE] hover:bg-white text-[#1A1C19] px-5 py-2.5 text-[13px] font-semibold transition-colors cursor-pointer"
                 >
-                  Open live dashboard
+                  <span>Start Free Account</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="relative z-10 lg:col-span-7 p-4 sm:p-6 lg:pt-8 flex justify-end">
+              <article className="w-full rounded-[24px] bg-white/95 backdrop-blur-md border border-[#C2C8BD]/45 p-5 sm:p-6 shadow-2xl flex flex-col gap-5">
+                <header className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex items-center gap-3.5">
+                    <button
+                      type="button"
+                      onClick={onLoginClick}
+                      aria-label="Open portfolio"
+                      className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#D4E4CE]/75 text-[#42643F] hover:bg-[#D4E4CE] transition-colors cursor-pointer shrink-0"
+                    >
+                      <Wallet className="w-5 h-5" />
+                    </button>
+                    <div>
+                      <h3 className="text-[12px] font-medium text-[#424840]">Portfolio Value</h3>
+                      <p className="font-aurelia-display text-[26px] sm:text-[28px] leading-[34px] tracking-[-0.5px] font-semibold text-[#1A1C19] tabular-nums">
+                        {currentChart.navWhole}
+                        <span className="text-[#73796F]">{currentChart.navDecimal}</span>
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-4">
+                    <div className="hidden sm:flex items-center gap-4">
+                      <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#1A1C19]">
+                        <span className="inline-block w-2 h-2 rounded-full bg-[#1A1C19]" />
+                        Portfolio
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#424840]">
+                        <span className="inline-block w-2 h-2 rounded-full bg-[#C2C8BD]" />
+                        NIFTY 50
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setPeriodIdx((idx) => (idx + 1) % periods.length)}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F4EE] text-[#1A1C19] border border-[#C2C8BD]/70 px-3.5 py-1.5 hover:bg-[#EEEEE9] transition-colors cursor-pointer"
+                    >
+                      <span className="text-[12px] font-medium">{currentPeriod}</span>
+                      <ChevronDown className="w-3.5 h-3.5 text-[#424840]" />
+                    </button>
+                  </div>
+                </header>
+
+                <div className="relative w-full">
+                  <div className="grid grid-cols-[40px_1fr] gap-2 items-stretch">
+                    <div className="flex flex-col justify-between py-1 text-[11px] font-medium text-[#73796F] tabular-nums text-right pr-1 font-aurelia-mono">
+                      <span>₹1.2L</span>
+                      <span>₹1.1L</span>
+                      <span>₹1.0L</span>
+                      <span>₹95k</span>
+                      <span>₹90k</span>
+                    </div>
+
+                    <div className="relative">
+                      <div
+                        style={{ left: activeDay.pctLeft }}
+                        className="absolute -translate-x-1/2 top-2 z-10 pointer-events-none transition-all duration-200"
+                      >
+                        <span className="inline-flex items-center gap-1 rounded-[6px] bg-[#2F312D] text-[#F1F1EB] px-2.5 py-1 tabular-nums shadow-md whitespace-nowrap">
+                          <span className="text-[11px] font-medium font-aurelia-mono">
+                            {activeDay.delta}
+                          </span>
+                        </span>
+                      </div>
+
+                      <svg
+                        viewBox="0 0 560 180"
+                        className="w-full h-44 overflow-visible"
+                        role="img"
+                        aria-label="Portfolio performance comparison chart"
+                      >
+                        <line x1="0" y1="10" x2="560" y2="10" stroke="#E2E3DD" strokeDasharray="3 4" />
+                        <line x1="0" y1="50" x2="560" y2="50" stroke="#E2E3DD" strokeDasharray="3 4" />
+                        <line x1="0" y1="90" x2="560" y2="90" stroke="#E2E3DD" strokeDasharray="3 4" />
+                        <line x1="0" y1="130" x2="560" y2="130" stroke="#E2E3DD" strokeDasharray="3 4" />
+                        <line x1="0" y1="170" x2="560" y2="170" stroke="#E2E3DD" strokeDasharray="3 4" />
+
+                        <line
+                          x1={activeDay.x}
+                          y1="38"
+                          x2={activeDay.x}
+                          y2="170"
+                          stroke="#42643F"
+                          strokeWidth="1.6"
+                        />
+
+                        <path
+                          d={currentChart.benchmarkPath}
+                          fill="none"
+                          stroke="#ABACA7"
+                          strokeWidth="2"
+                          strokeDasharray="5 5"
+                          strokeLinecap="round"
+                        />
+                        <path
+                          d={currentChart.incomePath}
+                          fill="none"
+                          stroke="#1A1C19"
+                          strokeWidth="2.5"
+                          strokeLinecap="round"
+                        />
+
+                        <circle
+                          cx={activeDay.x}
+                          cy={activeDay.y}
+                          r="4.5"
+                          fill="#FFFFFF"
+                          stroke="#1A1C19"
+                          strokeWidth="2.5"
+                        />
+                      </svg>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-[40px_1fr] gap-2 mt-1">
+                    <span />
+                    <div className="grid grid-cols-7 text-center">
+                      {currentChart.days.map((pt, idx) => {
+                        const isSelected = idx === selectedDayIdx;
+                        return (
+                          <button
+                            key={pt.day}
+                            type="button"
+                            onClick={() => setSelectedDayIdx(idx)}
+                            className={`text-[12px] py-1 transition-colors cursor-pointer ${
+                              isSelected
+                                ? 'text-[#1A1C19] font-semibold'
+                                : 'text-[#73796F] font-medium hover:text-[#1A1C19]'
+                            }`}
+                          >
+                            {pt.day}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-[#C2C8BD]/45 flex flex-col gap-2">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-[12px] font-medium text-[#424840]">Your Portfolio</h4>
+                    <button
+                      type="button"
+                      onClick={onLoginClick}
+                      className="text-[12px] font-medium text-[#42643F] hover:underline cursor-pointer"
+                    >
+                      Open Dashboard →
+                    </button>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    {stocks.slice(0, 2).map((row) => {
+                      const isUp = row.change >= 0;
+                      const dashFilled = Math.max(12, Math.min(48, Math.round((row.allocation / 50) * 44)));
+                      return (
+                        <div key={row.symbol} className="flex items-center justify-between gap-4 py-1">
+                          <div className="flex items-center gap-3">
+                            <span
+                              style={{ backgroundColor: row.badgeColor }}
+                              className="inline-flex items-center justify-center w-8 h-8 rounded-[8px] text-white text-[11px] font-aurelia-mono font-semibold shrink-0"
+                            >
+                              {row.symbol.slice(0, 3)}
+                            </span>
+                            <div className="flex items-baseline gap-2">
+                              <span className="text-[14px] font-semibold text-[#1A1C19]">{row.symbol}</span>
+                              <span className="text-[13px] text-[#424840] hidden sm:inline">{row.name}</span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-3 tabular-nums font-aurelia-mono">
+                            <span className="text-[14px] font-semibold text-[#1A1C19]">
+                              ₹{row.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </span>
+                            <span
+                              className={`text-[12px] font-medium ${
+                                isUp ? 'text-[#117A37]' : 'text-[#C81E1E]'
+                              }`}
+                            >
+                              {isUp ? `+${row.change.toFixed(2)}%` : `${row.change.toFixed(2)}%`}
+                            </span>
+                            <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                              <circle cx="12" cy="12" r="9" stroke="#E2E3DD" strokeWidth="2" />
+                              <circle
+                                cx="12"
+                                cy="12"
+                                r="9"
+                                stroke={row.ringColor}
+                                strokeWidth="2.2"
+                                strokeDasharray={`${dashFilled} 58`}
+                                strokeLinecap="round"
+                                transform="rotate(-90 12 12)"
+                              />
+                            </svg>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        {/* 4. Live NSE Equities Explorer */}
+        <section id="markets" className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-12 sm:py-16">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-8">
+            <div>
+              <h2 className="font-aurelia-display text-[28px] sm:text-[36px] leading-[1.18] tracking-[-0.8px] font-semibold text-[#1A1C19]">
+                Indian markets at your fingertips
+              </h2>
+              <p className="text-[14px] text-[#424840] mt-1.5 max-w-xl">
+                Search leading NSE stocks or open any company to view charts and practice trades.
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              <div className="relative min-w-[240px]">
+                <div className="flex items-center gap-2 bg-[#FAFAF4] border border-[#C2C8BD] focus-within:border-[#42643F] focus-within:bg-white rounded-full px-4 py-2 transition-colors">
+                  <Search className="w-4 h-4 text-[#73796F] shrink-0" />
+                  <input
+                    type="text"
+                    value={searchTerm}
+                    onFocus={() => setSearchFocused(true)}
+                    onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    placeholder="Search RELIANCE, TCS, INFY..."
+                    className="w-full bg-transparent text-[13px] text-[#1A1C19] placeholder:text-[#73796F] focus:outline-none"
+                  />
+                </div>
+
+                {searchFocused && (
+                  <div className="absolute left-0 right-0 mt-1.5 bg-white border border-[#C2C8BD]/70 rounded-[16px] shadow-xl overflow-hidden z-40">
+                    {searchMatches.length > 0 ? (
+                      searchMatches.map((item) => (
+                        <button
+                          key={item.symbol}
+                          type="button"
+                          onClick={onLoginClick}
+                          className="w-full px-4 py-2.5 flex items-center justify-between hover:bg-[#F4F4EE] transition-colors text-left cursor-pointer"
+                        >
+                          <div>
+                            <div className="text-[13px] font-semibold text-[#1A1C19]">{item.symbol}</div>
+                            <div className="text-[11px] text-[#424840]">{item.name}</div>
+                          </div>
+                          <div className="text-right font-aurelia-mono">
+                            <div className="text-[12px] font-semibold text-[#1A1C19]">
+                              ₹{item.price.toLocaleString('en-IN')}
+                            </div>
+                            <div
+                              className={`text-[11px] ${
+                                item.change >= 0 ? 'text-[#117A37]' : 'text-[#C81E1E]'
+                              }`}
+                            >
+                              {item.change >= 0 ? '+' : ''}
+                              {item.change}%
+                            </div>
+                          </div>
+                        </button>
+                      ))
+                    ) : (
+                      <div className="px-4 py-3 text-[12px] text-[#424840]">
+                        Sign in to browse all NSE stocks.
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="inline-flex items-center bg-[#F4F4EE] border border-[#C2C8BD]/60 p-1 rounded-full gap-1">
+                {[
+                  { id: 'all', label: 'All' },
+                  { id: 'gainers', label: 'Gainers' },
+                  { id: 'losers', label: 'Losers' },
+                ].map((pill) => (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    onClick={() => setMarketFilter(pill.id as 'all' | 'gainers' | 'losers')}
+                    className={`px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
+                      marketFilter === pill.id
+                        ? 'bg-white text-[#1A1C19] shadow-xs'
+                        : 'text-[#424840] hover:text-[#1A1C19]'
+                    }`}
+                  >
+                    {pill.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {filteredStocks.map((stock) => {
+              const isUp = stock.change >= 0;
+              return (
+                <button
+                  key={stock.symbol}
+                  type="button"
+                  onClick={onLoginClick}
+                  className="bg-white hover:border-[#42643F] border border-[#C2C8BD]/65 rounded-[20px] p-4 text-left transition-all shadow-2xs hover:shadow-md flex flex-col justify-between gap-3 cursor-pointer"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        style={{ backgroundColor: stock.badgeColor }}
+                        className="inline-flex items-center justify-center w-8 h-8 rounded-[8px] text-white text-[10px] font-aurelia-mono font-semibold shrink-0"
+                      >
+                        {stock.symbol.slice(0, 3)}
+                      </span>
+                      <div>
+                        <div className="text-[14px] font-semibold text-[#1A1C19]">{stock.symbol}</div>
+                        <div className="text-[11px] text-[#424840] truncate max-w-[125px]">{stock.name}</div>
+                      </div>
+                    </div>
+                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#F4F4EE] text-[#424840]">
+                      {stock.sector}
+                    </span>
+                  </div>
+
+                  <div className="flex items-end justify-between gap-2 pt-1">
+                    <div className="tabular-nums font-aurelia-mono">
+                      <div className="text-[15px] font-semibold text-[#1A1C19]">
+                        ₹{stock.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </div>
+                      <div
+                        className={`text-[12px] font-medium inline-flex items-center gap-0.5 ${
+                          isUp ? 'text-[#117A37]' : 'text-[#C81E1E]'
+                        }`}
+                      >
+                        {isUp ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+                        {isUp ? `+${stock.change.toFixed(2)}%` : `${stock.change.toFixed(2)}%`}
+                      </div>
+                    </div>
+
+                    <svg viewBox="0 0 88 28" className="w-20 h-7 overflow-visible">
+                      <path
+                        d={stock.path}
+                        fill="none"
+                        stroke={isUp ? '#117A37' : '#C81E1E'}
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 5. Wealth & SIP Planner */}
+        <section id="calculator" className="bg-[#FAFAF4] border-y border-[#C2C8BD]/45 py-16">
+          <div className="max-w-5xl w-full mx-auto px-4 sm:px-6">
+            <div className="text-center max-w-xl mx-auto mb-10">
+              <h2 className="font-aurelia-display text-[28px] sm:text-[34px] font-semibold text-[#1A1C19] tracking-[-0.6px]">
+                See how steady investing adds up
+              </h2>
+              <p className="text-[14px] text-[#424840] mt-1.5">
+                Adjust monthly investing, return rate, and years to estimate long-term growth.
+              </p>
+            </div>
+
+            <div className="bg-white border border-[#C2C8BD]/65 rounded-[24px] p-6 sm:p-9 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+              <div className="md:col-span-7 space-y-6">
+                <div>
+                  <div className="flex justify-between text-[14px] font-medium mb-2">
+                    <span className="text-[#1A1C19]">Monthly Investment</span>
+                    <span className="font-aurelia-mono text-[#42643F] bg-[#D4E4CE]/65 px-2.5 py-0.5 rounded-[6px] font-semibold">
+                      ₹{monthlySip.toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={1000}
+                    max={100000}
+                    step={1000}
+                    value={monthlySip}
+                    onChange={(e) => setMonthlySip(Number(e.target.value))}
+                    className="w-full accent-[#42643F] cursor-pointer"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-[14px] font-medium mb-2">
+                    <span className="text-[#1A1C19]">Expected Return (p.a.)</span>
+                    <span className="font-aurelia-mono text-[#42643F] bg-[#D4E4CE]/65 px-2.5 py-0.5 rounded-[6px] font-semibold">
+                      {expectedReturn}%
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={4}
+                    max={30}
+                    step={0.5}
+                    value={expectedReturn}
+                    onChange={(e) => setExpectedReturn(Number(e.target.value))}
+                    className="w-full accent-[#42643F] cursor-pointer"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-[14px] font-medium mb-2">
+                    <span className="text-[#1A1C19]">Time Period</span>
+                    <span className="font-aurelia-mono text-[#42643F] bg-[#D4E4CE]/65 px-2.5 py-0.5 rounded-[6px] font-semibold">
+                      {years} {years === 1 ? 'Yr' : 'Yrs'}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={1}
+                    max={25}
+                    step={1}
+                    value={years}
+                    onChange={(e) => setYears(Number(e.target.value))}
+                    className="w-full accent-[#42643F] cursor-pointer"
+                  />
+                </div>
+              </div>
+
+              <div className="md:col-span-5 bg-[#FAFAF4] border border-[#E2E3DD] rounded-[20px] p-6 space-y-4">
+                <div className="space-y-2.5 text-[14px]">
+                  <div className="flex justify-between">
+                    <span className="text-[#424840]">Invested</span>
+                    <span className="font-aurelia-mono font-semibold text-[#1A1C19]">
+                      ₹{sipProjection.invested.toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#424840]">Est. returns</span>
+                    <span className="font-aurelia-mono font-semibold text-[#117A37]">
+                      +₹{sipProjection.returns.toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                  <div className="pt-3 border-t border-[#E2E3DD] flex justify-between items-baseline">
+                    <span className="font-medium text-[#1A1C19]">Total value</span>
+                    <span className="text-[20px] font-semibold font-aurelia-mono text-[#1A1C19]">
+                      ₹{sipProjection.total.toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="h-2.5 w-full bg-[#E2E3DD] rounded-full overflow-hidden flex">
+                    <div
+                      style={{ width: `${100 - sipProjection.returnsPct}%` }}
+                      className="bg-[#73796F] transition-all duration-300"
+                    />
+                    <div
+                      style={{ width: `${sipProjection.returnsPct}%` }}
+                      className="bg-[#42643F] transition-all duration-300"
+                    />
+                  </div>
+                  <div className="flex justify-between text-[11px] text-[#424840] mt-1.5">
+                    <span>Invested ({100 - sipProjection.returnsPct}%)</span>
+                    <span className="text-[#42643F] font-semibold">Returns ({sipProjection.returnsPct}%)</span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={onRegisterClick}
+                  className="w-full py-2.5 rounded-full bg-[#42643F] hover:bg-[#355233] text-white text-[13px] font-medium transition-colors cursor-pointer"
+                >
+                  Start Practicing Free
                 </button>
               </div>
             </div>
           </div>
-        </Reveal>
+        </section>
 
-        {/* Row 2: Uncluttered Details Stock Phone Showcase */}
-        <Reveal delayMs={80}>
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 items-center">
-            <div className="md:col-span-6 relative flex justify-center">
-              <div className="w-[275px] sm:w-[295px] rounded-[42px] p-[8px] bg-gradient-to-b from-[#45474F] via-[#222328] to-[#111215] border border-white/15 shadow-[0_25px_70px_rgba(0,0,0,0.85)] hover:-translate-y-1.5 transition-transform duration-500">
-                <div className="rounded-[34px] bg-[#121317] p-4 space-y-4 text-white border border-white/5">
-                  <div className="flex items-center justify-between text-[10px] font-semibold text-zinc-300 px-1">
-                    <span>12:21</span>
-                    <div className="w-20 h-4.5 bg-black rounded-full" />
-                    <span>5G</span>
-                  </div>
-
-                  {/* Stock Pair Header */}
-                  <div className="flex items-center justify-between pt-1">
-                    <div className="w-7 h-7 rounded-full bg-white/5 flex items-center justify-center text-zinc-300">
-                      <ArrowLeft className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="text-xs font-mono font-bold text-zinc-200">RELIANCE / NSE</span>
-                    <div className="w-7 h-7 rounded-full bg-[#FACC15]/15 flex items-center justify-center text-[#FACC15]">
-                      <Star className="w-3.5 h-3.5 fill-[#FACC15]" />
-                    </div>
-                  </div>
-
-                  {/* Clean Center Price */}
-                  <div className="bg-[#18191F] border border-white/5 rounded-2xl p-4 space-y-3 text-center">
-                    <div className="flex items-center justify-between text-[11px] font-mono">
-                      <span className="text-zinc-400">+19.25</span>
-                      <span className="text-2xl font-extrabold text-white">₹1,373</span>
-                      <span className="text-emerald-400 font-bold">+1.42%</span>
-                    </div>
-                    <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/8 text-[10px] font-mono">
-                      <div>
-                        <span className="text-zinc-500 block">HIGH</span>
-                        <span className="font-bold text-zinc-200">₹1,389</span>
-                      </div>
-                      <div>
-                        <span className="text-zinc-500 block">MKT CAP</span>
-                        <span className="font-bold text-zinc-200">18.6 T</span>
-                      </div>
-                      <div>
-                        <span className="text-zinc-500 block">LOW</span>
-                        <span className="font-bold text-zinc-200">₹1,354</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Clean Candlestick Sparkline inside phone */}
-                  <div className="bg-[#0D0E12] rounded-2xl p-3 border border-white/5">
-                    <svg viewBox="0 0 220 75" className="w-full h-16 overflow-visible">
-                      <defs>
-                        <linearGradient id="detailPhoneArea" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#FACC15" stopOpacity="0.35" />
-                          <stop offset="100%" stopColor="#FACC15" stopOpacity="0" />
-                        </linearGradient>
-                      </defs>
-                      <path
-                        d="M0,58 L25,52 L50,56 L75,40 L100,45 L125,30 L150,34 L175,20 L200,14 L220,10 L220,72 L0,72 Z"
-                        fill="url(#detailPhoneArea)"
-                      />
-                      <path
-                        d="M0,58 L25,52 L50,56 L75,40 L100,45 L125,30 L150,34 L175,20 L200,14 L220,10"
-                        fill="none"
-                        stroke="#FACC15"
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                      />
-                      <circle cx="220" cy="10" r="4" fill="#FACC15" />
-                    </svg>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="md:col-span-6 space-y-3 text-left">
-              <h2 className="text-2xl sm:text-4xl font-extrabold italic leading-tight text-white">
-                Uncluttered details*
-              </h2>
-              <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed max-w-md">
-                Every stock view keeps price, day range, volume, and trend trajectories crisp and readable —
-                never buried under messy terminal clutter.
-              </p>
-            </div>
-          </div>
-        </Reveal>
-      </section>
-
-      {/* 6. SCREENSHOT 3 MATCH: "Trade all, trade safely" Overlapping Medallions + "This proves it" Reviews */}
-      <section id="section-equities" className="max-w-6xl mx-auto px-4 sm:px-8 py-20 text-center space-y-6 relative">
-        <Reveal>
-          <h2 className="text-2xl sm:text-4xl font-extrabold italic tracking-tight text-white">
-            Trade <span className="text-[#FACC15]">all</span>, trade{' '}
-            <span className="text-[#FACC15]">safely</span>
+        {/* 6. Concise FAQ */}
+        <section className="max-w-3xl w-full mx-auto px-4 sm:px-6 py-16">
+          <h2 className="font-aurelia-display text-[28px] font-semibold text-center text-[#1A1C19] mb-8">
+            Common questions
           </h2>
-
-          {/* Wave contour backdrop + Overlapping Circular Stock Medallions */}
-          <div className="relative py-10 flex items-center justify-center">
-            <svg
-              viewBox="0 0 900 180"
-              className="absolute inset-0 w-full h-full pointer-events-none opacity-25"
-              fill="none"
-            >
-              {[0, 1, 2, 3, 4, 5].map((i) => (
-                <path
-                  key={i}
-                  d={`M0 ${40 + i * 20} Q 450 ${10 + i * 26} 900 ${50 + i * 18}`}
-                  stroke="#FACC15"
-                  strokeWidth="0.9"
-                />
-              ))}
-            </svg>
-
-            <div className="relative z-10 flex items-center justify-center">
-              {/* Outer Left Gold Dot */}
-              <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-[#FACC15] -mr-2 z-0 shadow-md" />
-
-              {/* Left Outer Medallion (INFY) */}
-              <button
-                type="button"
-                onClick={onLoginClick}
-                className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-sky-400 to-blue-600 text-white font-black text-xs sm:text-sm flex items-center justify-center shadow-xl border-2 border-[#09090B] -mr-3 z-10 hover:scale-110 transition cursor-pointer"
-              >
-                INFY
-              </button>
-
-              {/* Left Inner Medallion (TCS) */}
-              <button
-                type="button"
-                onClick={onLoginClick}
-                className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-indigo-400 to-violet-600 text-white font-black text-sm sm:text-base flex items-center justify-center shadow-2xl border-2 border-[#09090B] -mr-4 z-20 hover:scale-110 transition cursor-pointer"
-              >
-                TCS
-              </button>
-
-              {/* Center Hero Gold Medallion (₹ / NSE) */}
-              <button
-                type="button"
-                onClick={onLoginClick}
-                className="w-28 h-28 sm:w-36 sm:h-36 rounded-full bg-gradient-to-br from-[#FDE047] via-[#FACC15] to-[#EA580C] text-black flex flex-col items-center justify-center shadow-[0_0_50px_rgba(250,204,21,0.4)] border-4 border-[#09090B] z-30 hover:scale-108 transition cursor-pointer"
-              >
-                <span className="text-4xl sm:text-5xl font-black leading-none">₹</span>
-                <span className="text-[10px] font-mono font-extrabold tracking-widest mt-0.5">NSE 50</span>
-              </button>
-
-              {/* Right Inner Medallion (HDFC) */}
-              <button
-                type="button"
-                onClick={onLoginClick}
-                className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-[#0F172A] text-white font-black text-sm sm:text-base flex items-center justify-center shadow-2xl border-2 border-white/15 -ml-4 z-20 hover:scale-110 transition cursor-pointer"
-              >
-                HDFC
-              </button>
-
-              {/* Right Outer Medallion (ICICI) */}
-              <button
-                type="button"
-                onClick={onLoginClick}
-                className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-blue-600 to-indigo-800 text-white font-black text-[11px] sm:text-xs flex items-center justify-center shadow-xl border-2 border-[#09090B] -ml-3 z-10 hover:scale-110 transition cursor-pointer"
-              >
-                ICICI
-              </button>
-
-              {/* Outer Right Gold Dot */}
-              <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-[#FACC15] -ml-2 z-0 shadow-md" />
-            </div>
-          </div>
-
-          <p className="text-xs text-zinc-400 max-w-md mx-auto leading-relaxed">
-            Only liquid NSE blue-chip equities — screened for volume, stability, and automated risk bounds.
-          </p>
-
-          <div className="pt-2">
-            <button
-              type="button"
-              onClick={onLoginClick}
-              className="px-6 py-2 rounded-full bg-[#18191E] hover:bg-[#23252C] border border-white/12 text-xs font-bold text-zinc-200 transition cursor-pointer"
-            >
-              Learn more
-            </button>
-          </div>
-        </Reveal>
-      </section>
-
-      {/* "This proves it" Floating Testimonials on Wave Lines */}
-      <section id="section-reviews" className="max-w-6xl mx-auto px-4 sm:px-8 py-16 space-y-12 relative">
-        <Reveal>
-          <h2 className="text-2xl sm:text-4xl font-extrabold italic text-center text-white">
-            This proves it
-          </h2>
-
-          <div className="relative pt-10 pb-6">
-            <svg
-              viewBox="0 0 1000 180"
-              className="absolute inset-0 w-full h-full pointer-events-none opacity-25"
-              fill="none"
-            >
-              {[0, 1, 2, 3, 4].map((i) => (
-                <path
-                  key={i}
-                  d={`M0 ${40 + i * 24} C 300 ${i * 15}, 700 ${160 - i * 18}, 1000 ${50 + i * 22}`}
-                  stroke="#FACC15"
-                  strokeWidth="0.9"
-                />
-              ))}
-            </svg>
-
-            <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-8 items-center">
-              {TESTIMONIALS.map((t) => (
-                <div
-                  key={t.author}
-                  className={`flex items-center gap-3.5 bg-[#121318]/90 backdrop-blur-md border border-white/10 rounded-2xl p-4 shadow-xl ${t.offset}`}
-                >
-                  <div
-                    className={`w-11 h-11 rounded-full bg-gradient-to-br ${t.bg} text-white font-extrabold text-xs flex items-center justify-center shrink-0 shadow`}
-                  >
-                    {t.initials}
-                  </div>
-                  <div className="text-left">
-                    <p className="text-xs sm:text-sm font-bold text-white leading-snug">{t.quote}</p>
-                    <span className="text-[11px] text-zinc-400 mt-1 block">{t.author}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </Reveal>
-      </section>
-
-      {/* 7. SCREENSHOT 4 MATCH: Clean Dark FAQ Accordion */}
-      <section id="section-faq" className="max-w-3xl mx-auto px-4 sm:px-8 py-14 space-y-6">
-        <Reveal>
-          <h2 className="text-2xl sm:text-3xl font-extrabold italic text-center text-white mb-6">
-            Frequently asked questions
-          </h2>
-
           <div className="space-y-3">
             {FAQ_ITEMS.map((item, idx) => {
               const isOpen = openFaq === idx;
               return (
                 <div
                   key={item.q}
-                  className="bg-[#121317] border border-white/10 rounded-2xl overflow-hidden transition"
+                  className="bg-white border border-[#C2C8BD]/60 rounded-[16px] overflow-hidden shadow-2xs"
                 >
                   <button
                     type="button"
                     onClick={() => setOpenFaq(isOpen ? null : idx)}
-                    className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 cursor-pointer hover:bg-white/3 transition"
+                    className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 cursor-pointer hover:bg-[#FAFAF4] transition-colors"
                   >
-                    <span className="text-xs sm:text-sm font-bold text-zinc-100">{item.q}</span>
+                    <span className="text-[14px] font-semibold text-[#1A1C19]">{item.q}</span>
                     <ChevronDown
-                      className={`w-4 h-4 text-zinc-400 shrink-0 transition-transform duration-200 ${
-                        isOpen ? 'rotate-180 text-[#FACC15]' : ''
+                      className={`w-4 h-4 text-[#73796F] shrink-0 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180 text-[#42643F]' : ''
                       }`}
                     />
                   </button>
                   {isOpen && (
-                    <div className="px-5 pb-4 text-xs sm:text-sm text-zinc-400 leading-relaxed pt-1">
+                    <div className="px-5 pb-4 text-[14px] text-[#424840] leading-relaxed border-t border-[#E2E3DD] pt-3">
                       {item.a}
                     </div>
                   )}
@@ -956,70 +1067,71 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               );
             })}
           </div>
-        </Reveal>
-      </section>
+        </section>
+      </main>
 
-      {/* 8. SCREENSHOT 4 BOTTOM MATCH: Flanking White Pill CTAs + Peeking Golden Phone */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-8 pt-12 overflow-hidden">
-        <Reveal>
-          <div className="flex flex-col md:flex-row items-center justify-between gap-8 pt-4">
-            {/* Left White Pill */}
-            <button
-              type="button"
-              onClick={onLoginClick}
-              className="shimmer-btn px-7 py-3.5 rounded-full bg-white hover:bg-[#FACC15] text-black text-xs sm:text-sm font-extrabold shadow-[0_12px_32px_rgba(255,255,255,0.12)] hover:scale-105 transition flex items-center gap-2 cursor-pointer"
-            >
-              <LogIn className="w-4 h-4" />
-              <span>Sign in to Account</span>
-            </button>
-
-            {/* Center Upright Golden Phone Peeking From Bottom */}
-            <div className="relative w-[245px] sm:w-[270px] rounded-t-[42px] p-[8px] pb-0 bg-gradient-to-b from-[#45474F] to-[#1A1B20] border border-b-0 border-white/20 shadow-[0_-10px_60px_rgba(250,204,21,0.16)] translate-y-2 hover:translate-y-0 transition-transform duration-500">
-              <div className="rounded-t-[34px] overflow-hidden bg-gradient-to-br from-[#FDE047] via-[#FACC15] to-[#D97706] text-black h-[220px] p-5 flex flex-col justify-between">
-                <div className="flex items-center justify-between text-[10px] font-bold px-1 z-10">
-                  <span>12:21</span>
-                  <div className="w-18 h-4.5 bg-black rounded-full" />
-                  <span>5G</span>
-                </div>
-
-                <div className="relative z-10 self-end w-14 h-14 rounded-full bg-gradient-to-br from-[#FB923C] to-[#EA580C] shadow-md flex items-center justify-center border-2 border-white/30">
-                  <span className="text-2xl font-black text-white">₹</span>
-                </div>
-
-                <div className="relative z-10">
-                  <div className="text-2xl font-extrabold leading-tight tracking-tight text-zinc-950">
-                    There are
-                    <br />
-                    two edges.
-                  </div>
-                </div>
-              </div>
+      {/* 7. Minimal Charcoal Footer */}
+      <footer className="bg-[#1A1C19] text-[#C2C8BD]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 border-b border-[#424840]/50">
+          <div className="space-y-3">
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#42643F] text-white">
+                <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" />
+                </svg>
+              </span>
+              <span className="font-aurelia-display text-[16px] font-semibold text-white">TradeMind</span>
             </div>
+            <p className="text-[12px] text-[#8C9388] leading-relaxed">
+              Live NSE market tracking, custom stock baskets, and risk-free portfolio practice.
+            </p>
+          </div>
 
-            {/* Right White Pill */}
+          <div className="space-y-2.5 text-[12px]">
+            <div className="font-semibold text-white uppercase tracking-wider text-[11px]">Explore</div>
+            <button type="button" onClick={() => scrollTo('markets')} className="block text-[#8C9388] hover:text-white cursor-pointer">
+              NSE Bluechips
+            </button>
+            <button type="button" onClick={onLoginClick} className="block text-[#8C9388] hover:text-white cursor-pointer">
+              Stock Baskets
+            </button>
+            <button type="button" onClick={onLoginClick} className="block text-[#8C9388] hover:text-white cursor-pointer">
+              Order History
+            </button>
+          </div>
+
+          <div className="space-y-2.5 text-[12px]">
+            <div className="font-semibold text-white uppercase tracking-wider text-[11px]">Tools</div>
+            <button type="button" onClick={() => scrollTo('calculator')} className="block text-[#8C9388] hover:text-white cursor-pointer">
+              SIP Planner
+            </button>
+            <button type="button" onClick={() => scrollTo('showcase')} className="block text-[#8C9388] hover:text-white cursor-pointer">
+              Portfolio Chart
+            </button>
+            <button type="button" onClick={onLoginClick} className="block text-[#8C9388] hover:text-white cursor-pointer">
+              Rebalancer
+            </button>
+          </div>
+
+          <div className="space-y-3 text-[12px]">
+            <div className="font-semibold text-white uppercase tracking-wider text-[11px]">Get Started</div>
+            <p className="text-[#8C9388]">
+              Open your account with ₹1,00,000 in virtual capital.
+            </p>
             <button
               type="button"
               onClick={onRegisterClick}
-              className="shimmer-btn px-7 py-3.5 rounded-full bg-white hover:bg-[#FACC15] text-black text-xs sm:text-sm font-extrabold shadow-[0_12px_32px_rgba(255,255,255,0.12)] hover:scale-105 transition flex items-center gap-2 cursor-pointer"
+              className="px-4 py-2 rounded-full bg-[#42643F] hover:bg-[#5A7D56] text-white font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <UserPlus className="w-4 h-4" />
+              <UserPlus className="w-3.5 h-3.5" />
               <span>Create Free Account</span>
             </button>
           </div>
-        </Reveal>
-      </section>
+        </div>
 
-      {/* Minimal Dark Footer */}
-      <footer className="border-t border-white/10 bg-[#09090B]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500">
-          <div className="flex items-center gap-2.5">
-            <ShieldCheck className="w-4 h-4 text-[#FACC15]" />
-            <span className="font-bold text-zinc-300 tracking-wider uppercase">TRADEMIND</span>
-            <span>• NSE Equity Research &amp; Paper Trading</span>
-          </div>
-          <div className="text-[11px] text-zinc-500">
-            © {new Date().getFullYear()} TradeMind. All rights reserved.
-          </div>
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[#8C9388]">
+          <span>Simulated market practice and portfolio research. Not financial advice.</span>
+          <span>© {new Date().getFullYear()} TradeMind. All rights reserved.</span>
         </div>
       </footer>
     </div>

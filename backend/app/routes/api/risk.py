@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import logging
+import math
 from flask import request
 
 from ...data.validator import validate_symbol
 from ...services.risk_service import RiskService
 from . import api_bp, api_error, api_response
+
+logger = logging.getLogger(__name__)
 
 
 @api_bp.route("/risk/config", methods=["GET"])
@@ -70,8 +74,10 @@ def evaluate_risk():
 
     raw_qty = payload.get("quantity")
     try:
+        if isinstance(raw_qty, bool):
+            raise ValueError("Invalid boolean")
         quantity = float(raw_qty)
-        if quantity <= 0:
+        if not math.isfinite(quantity) or quantity <= 0:
             return api_error(
                 message="Field 'quantity' must be strictly positive.",
                 code="INVALID_PARAMETER",
@@ -86,8 +92,10 @@ def evaluate_risk():
 
     raw_price = payload.get("price")
     try:
+        if isinstance(raw_price, bool):
+            raise ValueError("Invalid boolean")
         price = float(raw_price)
-        if price <= 0:
+        if not math.isfinite(price) or price <= 0:
             return api_error(
                 message="Field 'price' must be strictly positive.",
                 code="INVALID_PARAMETER",
@@ -120,9 +128,10 @@ def evaluate_risk():
         return api_response(data=evaluation, status_code=200)
     except ValueError as exc:
         return api_error(message=str(exc), code="INVALID_RISK_EVALUATION", status_code=400)
-    except Exception as exc:
+    except Exception:
+        logger.exception("Error evaluating risk constraints")
         return api_error(
-            message=f"Error evaluating risk constraints: {exc}",
+            message="Error evaluating risk constraints.",
             code="SERVER_ERROR",
             status_code=500,
         )

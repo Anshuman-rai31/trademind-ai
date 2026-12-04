@@ -14,6 +14,7 @@ from .paper_trading import (
     RiskEventRecord,
 )
 from .trading_signal import RLTradingSignal
+from .user_workspace import UserWorkspace
 
 __all__ = [
     "Asset",
@@ -30,5 +31,6 @@ __all__ = [
     "PaperSnapshotRecord",
     "MarketCandle",
     "RLTradingSignal",
+    "UserWorkspace",
 ]
 

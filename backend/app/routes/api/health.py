@@ -25,6 +25,8 @@ def health_check():
         current_app.logger.warning("Database connectivity check failed: %s", exc)
         db_connected = False
 
+    db_uri = str(current_app.config.get("SQLALCHEMY_DATABASE_URI", "")).lower()
+    engine_name = "postgresql" if "postgres" in db_uri else "sqlite"
     data = {
         "status": "healthy" if db_connected else "degraded",
         "app_name": current_app.config.get("APP_NAME", "TradeMind"),
@@ -33,7 +35,7 @@ def health_check():
         "environment": current_app.config.get("ENV", "development"),
         "database": {
             "connected": db_connected,
-            "engine": "sqlite",
+            "engine": engine_name,
         },
     }
 

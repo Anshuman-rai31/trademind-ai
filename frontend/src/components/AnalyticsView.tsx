@@ -3,7 +3,7 @@ import React from 'react';
 export const AnalyticsView: React.FC = () => {
   const comparisonData = [
     {
-      name: 'TradeMind Alpha Strategy (PPO)',
+      name: 'TradeMind Momentum Strategy',
       totalReturn: '+42.84%',
       annReturn: '28.15%',
       sharpe: 2.41,

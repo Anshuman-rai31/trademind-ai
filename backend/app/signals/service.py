@@ -503,6 +503,37 @@ class RealtimeSignalService:
             except Exception as exc:
                 logger.debug("[%s] Warmup from historical CSV failed: %s", symbol, exc)
 
+            # Live chart fallback for any NSE symbol without local processed CSV (non-testing)
+            if len(loaded_candles) < self.min_warmup_bars:
+                try:
+                    from flask import current_app
+                    is_testing = bool(current_app.config.get("TESTING", False)) if current_app else False
+                except Exception:
+                    is_testing = False
+                if not is_testing:
+                    try:
+                        from ..services.yahoo_finance_service import YahooFinanceService
+                        chart = YahooFinanceService.get_instance().get_chart_data(
+                            symbol, interval="1d", range_str="6mo"
+                        )
+                        bars = (chart or {}).get("candles") or (chart or {}).get("bars") or []
+                        for b in bars:
+                            ts = str(b.get("time") or b.get("timestamp") or "")
+                            loaded_candles.append({
+                                "symbol": symbol,
+                                "interval": "1d",
+                                "start_time": ts,
+                                "end_time": ts,
+                                "open": float(b.get("open", 0.0)),
+                                "high": float(b.get("high", 0.0)),
+                                "low": float(b.get("low", 0.0)),
+                                "close": float(b.get("close", 0.0)),
+                                "volume": int(b.get("volume", 0) or 0),
+                                "is_complete": True,
+                            })
+                    except Exception as exc:
+                        logger.debug("[%s] Warmup from Yahoo Finance chart failed: %s", symbol, exc)
+
         # Fallback / augment with MarketCandle SQLite table
         if len(loaded_candles) < self.min_warmup_bars:
             try:
@@ -803,9 +834,20 @@ class RealtimeSignalService:
         interval: Optional[str] = None,
         page: int = 1,
         page_size: int = 20,
+        user_id: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Retrieve paginated signals with optional filtering."""
+        """Retrieve paginated signals with optional filtering, scoped to user-owned portfolios."""
+        from ..models.paper_trading import PaperPortfolio
+        from sqlalchemy import or_
+
         query = RLTradingSignal.query
+        if user_id and str(user_id).strip():
+            uid = str(user_id).strip()
+            query = query.outerjoin(
+                PaperPortfolio, RLTradingSignal.portfolio_id == PaperPortfolio.id
+            ).filter(
+                or_(RLTradingSignal.portfolio_id.is_(None), PaperPortfolio.user_id == uid)
+            )
 
         if symbol:
             try:
@@ -838,15 +880,27 @@ class RealtimeSignalService:
             "total_pages": int(np.ceil(total / safe_size)) if total > 0 else 1,
         }
 
-    def get_signal_by_id(self, signal_id_or_int: str | int) -> Optional[Dict[str, Any]]:
-        """Retrieve full details of a specific signal record."""
+    def get_signal_by_id(
+        self, signal_id_or_int: str | int, user_id: Optional[str] = None
+    ) -> Optional[Dict[str, Any]]:
+        """Retrieve full details of a specific signal record, enforcing portfolio ownership if linked."""
         record = None
         if isinstance(signal_id_or_int, int) or (isinstance(signal_id_or_int, str) and signal_id_or_int.isdigit()):
             record = db.session.get(RLTradingSignal, int(signal_id_or_int))
         else:
             record = RLTradingSignal.query.filter_by(signal_id=str(signal_id_or_int)).first()
 
-        return record.to_dict() if record else None
+        if not record:
+            return None
+
+        if record.portfolio_id is not None and user_id and str(user_id).strip():
+            from ..models.paper_trading import PaperPortfolio
+
+            owner = db.session.get(PaperPortfolio, record.portfolio_id)
+            if owner and owner.user_id != str(user_id).strip():
+                return None
+
+        return record.to_dict()
 
     def get_service_health(self) -> Dict[str, Any]:
         """Retrieve signal service readiness, telemetry, and active model status."""

@@ -13,6 +13,8 @@ SQLAlchemy>=2.0.0
 Flask-Cors>=5.0.0
 python-dotenv>=1.0.0
 firebase-admin>=6.5.0
+gunicorn>=22.0.0; sys_platform != "win32"
+waitress>=3.0.0; sys_platform == "win32"
 
 # Scientific Computing & Data Processing
 numpy>=1.26.0

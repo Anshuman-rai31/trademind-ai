@@ -143,12 +143,14 @@ export const PortfoliosView: React.FC = () => {
   };
 
   const openEditBucketModal = () => {
+    if (!activePortfolio) return;
     setEditAllocations({ ...(activePortfolio.targetAllocations || {}) });
     setShowEditBucketModal(true);
   };
 
   const handleSaveBucketAllocations = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!activePortfolio) return;
     const val = validateAllocations(editAllocations);
     if (!val.isValid) {
       showToast(val.message || 'Target weights must be between 0% and 100% and sum <= 100%.', 'error');
@@ -209,7 +211,7 @@ export const PortfoliosView: React.FC = () => {
   const createValidation = validateAllocations(createAllocations);
   const editValidation = validateAllocations(editAllocations);
 
-  const targetSymbols = Object.keys(activePortfolio.targetAllocations || {});
+  const targetSymbols = Object.keys(activePortfolio?.targetAllocations || {});
 
   return (
     <div className="space-y-5 flex flex-col">
@@ -261,9 +263,29 @@ export const PortfoliosView: React.FC = () => {
       )}
 
       {/* Portfolio Selector Cards */}
+      {portfolios.length === 0 ? (
+        <div className="bg-white rounded-[24px] p-10 text-center border border-dashed border-slate-300 shadow-sm">
+          <WalletCards className="w-10 h-10 text-slate-400 mx-auto mb-3" />
+          <h3 className="text-base font-bold text-slate-800">No Portfolios Created Yet</h3>
+          <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+            Create your first virtual portfolio to choose NSE stocks, track live valuations, and rebalance holdings.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setCreateAllocations({});
+              setShowCreateModal(true);
+            }}
+            className="mt-4 px-5 py-2.5 rounded-full bg-black hover:bg-slate-800 text-white text-xs font-bold shadow-md cursor-pointer inline-flex items-center gap-2"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Create Your First Portfolio</span>
+          </button>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {portfolios.map((port) => {
-          const isSelected = port.id === activePortfolioId || port.name === activePortfolio.name;
+          const isSelected = !!activePortfolio && (port.id === activePortfolioId || port.name === activePortfolio.name);
           return (
             <div
               key={port.id}
@@ -288,23 +310,21 @@ export const PortfoliosView: React.FC = () => {
                     >
                       {port.paperTradingActive ? 'Running' : 'Paused'}
                     </span>
-                    {port.name.toLowerCase() !== 'default' && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setDeleteConfirmPort({ id: port.id, name: port.name });
-                        }}
-                        className={`w-6 h-6 rounded-full flex items-center justify-center transition cursor-pointer ${
-                          isSelected
-                            ? 'text-white/60 hover:text-rose-400 hover:bg-white/10'
-                            : 'text-slate-400 hover:text-rose-600 hover:bg-rose-50'
-                        }`}
-                        title={`Delete portfolio ${port.name}`}
-                        aria-label={`Delete portfolio ${port.name}`}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDeleteConfirmPort({ id: port.id, name: port.name });
+                      }}
+                      className={`w-6 h-6 rounded-full flex items-center justify-center transition cursor-pointer ${
+                        isSelected
+                          ? 'text-white/60 hover:text-rose-400 hover:bg-white/10'
+                          : 'text-slate-400 hover:text-rose-600 hover:bg-rose-50'
+                      }`}
+                      title={`Delete portfolio ${port.name}`}
+                      aria-label={`Delete portfolio ${port.name}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
 
@@ -348,14 +368,17 @@ export const PortfoliosView: React.FC = () => {
                   }`}
                 >
                   <BrainCircuit className="w-3.5 h-3.5" />
-                  <span>AI Horizon Forecast (1D, 2D, 1M)</span>
+                  <span>Price Outlook (1D, 2D, 1M)</span>
                 </button>
               </div>
             </div>
           );
         })}
       </div>
+      )}
 
+      {activePortfolio && (
+      <>
       {/* Portfolio View Mode Switcher */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white p-3 rounded-[20px] border border-[#CBD5E1] shadow-xs">
         <div className="flex items-center gap-1.5 bg-[#F3F6FA] p-1 rounded-xl">
@@ -368,7 +391,7 @@ export const PortfoliosView: React.FC = () => {
             }`}
           >
             <BrainCircuit className="w-3.5 h-3.5 text-emerald-400" />
-            <span>AI Policy Forecast (1D, 2D, 1M & HOLD/SELL)</span>
+            <span>Price Outlook &amp; Signals</span>
           </button>
           <button
             onClick={() => setPortfolioSubTab('holdings')}
@@ -466,7 +489,7 @@ export const PortfoliosView: React.FC = () => {
               title="Select dynamic allocation logic"
             >
               <option value="TARGET">⚡ Target Bucket</option>
-              <option value="AI_CONVICTION">🧠 AI Conviction (Alpha)</option>
+              <option value="AI_CONVICTION">📈 Momentum Conviction</option>
               <option value="RISK_PARITY">🛡️ Risk-Parity (Inverse Vol)</option>
             </select>
           </div>
@@ -595,7 +618,7 @@ export const PortfoliosView: React.FC = () => {
               {activePortfolio.holdings.length === 0 && (
                 <tr>
                   <td colSpan={9} className="py-8 text-center text-slate-400 font-sans">
-                    No holdings in this portfolio yet. Use "⚡ Rebalance Portfolio" to fund target weights or AI Signals to execute orders.
+                    No holdings in this portfolio yet. Click "Rebalance Portfolio" to deploy target weights or place a BUY order in Paper Trading.
                   </td>
                 </tr>
               )}
@@ -724,6 +747,8 @@ export const PortfoliosView: React.FC = () => {
           )}
         </div>
       )}
+      </>
+      )}
 
       {/* Edit Internal Bucket Modal */}
       {showEditBucketModal && (
@@ -821,7 +846,7 @@ export const PortfoliosView: React.FC = () => {
                   <input
                     type="text"
                     required
-                    placeholder="e.g. High Alpha PPO Quant"
+                    placeholder="e.g. Core NSE Bluechips"
                     value={newPortName}
                     onChange={(e) => setNewPortName(e.target.value)}
                     className="w-full bg-[#F3F6FA] border border-slate-200 rounded-xl p-2.5 text-slate-800 font-sans focus:outline-none focus:ring-2 focus:ring-black"

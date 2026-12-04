@@ -45,24 +45,42 @@ export const SignalsView: React.FC = () => {
     }
   };
 
+  const handleEvaluateAllCore = async () => {
+    setIsEvaluating(true);
+    setEvalResultMsg(null);
+    try {
+      const coreSymbols = ['RELIANCE', 'TCS', 'INFY', 'ICICIBANK', 'SBIN'];
+      await Promise.all(coreSymbols.map((sym) => evaluateSignalBackend(sym, '1d')));
+      setEvalResultMsg({
+        success: true,
+        msg: 'Updated live BUY, HOLD, and SELL market signals across top 5 NSE stocks.',
+      });
+      setTimeout(() => setEvalResultMsg(null), 5000);
+    } catch (err: any) {
+      setEvalResultMsg({ success: false, msg: err?.message || 'Batch signal evaluation failed' });
+    } finally {
+      setIsEvaluating(false);
+    }
+  };
+
   return (
     <div className="space-y-6 flex flex-col">
       {/* Header Card */}
       <div className="bg-white p-6 rounded-[26px] border border-[#CBD5E1] shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <h2 className="text-base font-bold text-slate-900">AI Reinforcement Learning Signals</h2>
+            <h2 className="text-base font-bold text-slate-900">Quantitative Market Signals</h2>
             <span className="text-[10px] font-mono bg-sky-100 text-sky-800 px-2.5 py-0.5 rounded-full font-bold">
-              Quant Alpha v4.2
+              Live Indicator Engine
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Continuous policy gradient recommendations. Every proposed order is routed through our Autonomous Risk Gateway before simulated execution.
+            Trend and momentum signals across NSE equities, checked against drawdown and exposure limits before simulated execution.
           </p>
         </div>
 
         <div className="bg-[#F3F6FA] px-4 py-2 rounded-2xl border border-slate-200/80 text-xs font-mono text-slate-600">
-          Target Portfolio: <strong className="text-slate-900">{activePortfolio.name}</strong>
+          Target Portfolio: <strong className="text-slate-900">{activePortfolio?.name || 'None (Create a portfolio)'}</strong>
         </div>
       </div>
 
@@ -84,6 +102,24 @@ export const SignalsView: React.FC = () => {
       )}
 
       {/* Signals Grid */}
+      {signals.length === 0 ? (
+        <div className="bg-white rounded-[26px] p-10 text-center border border-dashed border-slate-300 shadow-sm">
+          <Sparkles className="w-10 h-10 text-slate-400 mx-auto mb-3" />
+          <h3 className="text-base font-bold text-slate-800">No Market Signals Generated Yet</h3>
+          <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+            Evaluate current NSE price bars to generate live BUY, SELL, or HOLD recommendations.
+          </p>
+          <button
+            type="button"
+            onClick={handleEvaluateAllCore}
+            disabled={isEvaluating}
+            className="mt-4 px-5 py-2.5 rounded-full bg-black hover:bg-slate-800 text-white text-xs font-bold shadow-md cursor-pointer inline-flex items-center gap-2 disabled:opacity-50"
+          >
+            <RefreshCw className={`w-4 h-4 ${isEvaluating ? 'animate-spin' : ''}`} />
+            <span>{isEvaluating ? 'Evaluating Signals...' : 'Evaluate Top NSE Signals'}</span>
+          </button>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {signals.map((sig) => {
           const isBuy = sig.action === 'BUY';
@@ -211,6 +247,7 @@ export const SignalsView: React.FC = () => {
           );
         })}
       </div>
+      )}
 
       {/* On-Demand Signal Evaluation Toolbar */}
       <div className="bg-white p-5 rounded-[26px] border border-[#CBD5E1] shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
@@ -219,8 +256,8 @@ export const SignalsView: React.FC = () => {
             <Sparkles className="w-4 h-4 text-emerald-400" />
           </div>
           <div>
-            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide">On-Demand Policy Inference</h3>
-            <p className="text-[11px] text-slate-500">Query PPO neural policy tensor against latest live OHLCV bars</p>
+            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide">On-Demand Signal Check</h3>
+            <p className="text-[11px] text-slate-500">Evaluate latest NSE OHLCV market data for any symbol</p>
           </div>
         </div>
 
@@ -261,7 +298,7 @@ export const SignalsView: React.FC = () => {
             {isEvaluating ? (
               <>
                 <RefreshCw className="w-3.5 h-3.5 animate-spin text-emerald-400" />
-                <span>Inferencing...</span>
+                <span>Evaluating...</span>
               </>
             ) : (
               <>
@@ -278,11 +315,11 @@ export const SignalsView: React.FC = () => {
         <div className="bg-white rounded-[26px] border border-[#CBD5E1] shadow-sm overflow-hidden flex flex-col">
           <div className="p-5 border-b border-slate-100 flex justify-between items-center">
             <div>
-              <h3 className="text-sm font-bold text-slate-900">Recent Policy Signals Audit Feed</h3>
-              <p className="text-xs text-slate-400 mt-0.5">Historical log of PPO neural policy evaluation events</p>
+              <h3 className="text-sm font-bold text-slate-900">Recent Signal Evaluation Log</h3>
+              <p className="text-xs text-slate-400 mt-0.5">History of evaluated BUY, HOLD, and SELL signal checks</p>
             </div>
             <span className="text-xs font-mono bg-[#F3F6FA] px-3 py-1 rounded-full border border-slate-200 text-slate-600">
-              Total Inferences: {signalHistory.length}
+              Total Checks: {signalHistory.length}
             </span>
           </div>
 

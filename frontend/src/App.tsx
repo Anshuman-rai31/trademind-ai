@@ -129,12 +129,21 @@ const DashboardContent: React.FC = () => {
   );
 };
 
+const AuthenticatedTradingShell: React.FC = () => {
+  const { user } = useAuth();
+  const userScopeKey = user?.uid || 'guest';
+
+  return (
+    <TradingProvider key={userScopeKey} userUid={userScopeKey}>
+      <DashboardContent />
+    </TradingProvider>
+  );
+};
+
 export default function App() {
   return (
     <ProtectedRoute>
-      <TradingProvider>
-        <DashboardContent />
-      </TradingProvider>
+      <AuthenticatedTradingShell />
     </ProtectedRoute>
   );
 }

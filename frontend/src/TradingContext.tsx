@@ -20,10 +20,6 @@ import {
 } from './types';
 import {
   INITIAL_STOCKS,
-  INITIAL_BUCKETS,
-  INITIAL_PORTFOLIOS,
-  INITIAL_SIGNALS,
-  INITIAL_TRADES,
   INITIAL_REGIME,
   INITIAL_RISK,
 } from './seedData';
@@ -36,7 +32,7 @@ interface TradingContextType {
   stocks: Stock[];
   buckets: StockBucket[];
   portfolios: Portfolio[];
-  activePortfolio: Portfolio;
+  activePortfolio: Portfolio | null;
   activePortfolioId: string;
   signals: AISignal[];
   signalHistory: SignalAuditItem[];
@@ -84,36 +80,72 @@ interface TradingContextType {
 
 const TradingContext = createContext<TradingContextType | undefined>(undefined);
 
-export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const createFreshDefaultPortfolio = (): Portfolio => {
+  const nowIso = new Date().toISOString();
+  return {
+    id: 'default',
+    name: 'default',
+    initialCapital: 100000,
+    cash: 100000,
+    totalValue: 100000,
+    investedValue: 0,
+    totalPnL: 0,
+    totalPnLPercent: 0,
+    status: 'Active',
+    paperTradingActive: true,
+    holdings: [],
+    targetAllocations: {},
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+};
+
+export const TradingProvider: React.FC<{ children: React.ReactNode; userUid?: string }> = ({
+  children,
+  userUid = 'guest',
+}) => {
+  const storageKeys = useMemo(
+    () => ({
+      buckets: `trademind_${userUid}_buckets`,
+      portfolios: `trademind_${userUid}_portfolios`,
+      activePortfolioId: `trademind_${userUid}_active_portfolio_id`,
+      trades: `trademind_${userUid}_trades`,
+      walletBalance: `trademind_${userUid}_wallet_balance`,
+    }),
+    [userUid]
+  );
+
   const [stocks, setStocks] = useState<Stock[]>(() => {
     const cached = localStorage.getItem('trademind_stocks');
     return cached ? JSON.parse(cached) : INITIAL_STOCKS;
   });
 
   const [buckets, setBuckets] = useState<StockBucket[]>(() => {
-    const cached = localStorage.getItem('trademind_buckets');
-    return cached ? JSON.parse(cached) : INITIAL_BUCKETS;
+    const cached = localStorage.getItem(storageKeys.buckets);
+    return cached ? JSON.parse(cached) : [];
   });
 
   const [portfolios, setPortfolios] = useState<Portfolio[]>(() => {
-    const cached = localStorage.getItem('trademind_portfolios');
-    return cached ? JSON.parse(cached) : INITIAL_PORTFOLIOS;
+    const cached = localStorage.getItem(storageKeys.portfolios);
+    return cached ? JSON.parse(cached) : [];
   });
 
   const [activePortfolioId, setActivePortfolioId] = useState<string>(() => {
-    return localStorage.getItem('trademind_active_portfolio_id') || 'p-1';
+    return localStorage.getItem(storageKeys.activePortfolioId) || '';
   });
 
   const [signals, setSignals] = useState<AISignal[]>(() => {
     const cached = localStorage.getItem('trademind_signals');
-    return cached ? JSON.parse(cached) : INITIAL_SIGNALS;
+    return cached ? JSON.parse(cached) : [];
   });
+
+  const universeLoadedRef = useRef<number>(0);
 
   const [signalHistory, setSignalHistory] = useState<SignalAuditItem[]>([]);
 
   const [trades, setTrades] = useState<OrderTrade[]>(() => {
-    const cached = localStorage.getItem('trademind_trades');
-    return cached ? JSON.parse(cached) : INITIAL_TRADES;
+    const cached = localStorage.getItem(storageKeys.trades);
+    return cached ? JSON.parse(cached) : [];
   });
 
   const [marketRegime, setMarketRegime] = useState<MarketRegime>(INITIAL_REGIME);
@@ -128,30 +160,40 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [selectedStock, setSelectedStock] = useState<Stock | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [walletBalance, setWalletBalance] = useState<number>(() => {
-    const cached = localStorage.getItem('trademind_wallet_balance');
+    const cached = localStorage.getItem(storageKeys.walletBalance);
     return cached ? parseFloat(cached) : 100000;
   });
   const forecastCacheRef = useRef<Record<string, { data: PortfolioForecastData; timestamp: number }>>({});
 
   useEffect(() => {
-    localStorage.setItem('trademind_wallet_balance', walletBalance.toString());
-  }, [walletBalance]);
+    localStorage.setItem(storageKeys.walletBalance, walletBalance.toString());
+  }, [storageKeys.walletBalance, walletBalance]);
 
   useEffect(() => {
-    localStorage.setItem('trademind_buckets', JSON.stringify(buckets));
-  }, [buckets]);
+    localStorage.setItem(storageKeys.buckets, JSON.stringify(buckets));
+  }, [storageKeys.buckets, buckets]);
 
   useEffect(() => {
-    localStorage.setItem('trademind_portfolios', JSON.stringify(portfolios));
-  }, [portfolios]);
+    localStorage.setItem(storageKeys.portfolios, JSON.stringify(portfolios));
+  }, [storageKeys.portfolios, portfolios]);
 
   useEffect(() => {
-    localStorage.setItem('trademind_active_portfolio_id', activePortfolioId);
-  }, [activePortfolioId]);
+    localStorage.setItem(storageKeys.activePortfolioId, activePortfolioId);
+  }, [storageKeys.activePortfolioId, activePortfolioId]);
 
   useEffect(() => {
-    localStorage.setItem('trademind_trades', JSON.stringify(trades));
-  }, [trades]);
+    localStorage.setItem(storageKeys.trades, JSON.stringify(trades));
+  }, [storageKeys.trades, trades]);
+
+  const persistWorkspaceBuckets = useCallback((nextBuckets: StockBucket[]) => {
+    apiFetch('/api/v1/trading/workspace', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ buckets: nextBuckets }),
+    }).catch(() => {
+      // Scoped localStorage remains updated offline
+    });
+  }, []);
 
   // =========================================================================
   // BACKEND API INTEGRATIONS (Synchronizes with Flask /api/v1 endpoints)
@@ -188,10 +230,12 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
         }
       }
 
-      // 3. Fetch Real-time Live Quotes from Yahoo Finance (/api/v1/realtime/live-quotes) with fallback
+      // 3. Fetch Live Quotes for all tracked stocks from /api/v1/realtime/live-quotes
       let quotesObj: any = null;
       try {
-        const liveRes = await apiFetch('/api/v1/realtime/live-quotes');
+        const liveRes = await apiFetch(
+          '/api/v1/realtime/live-quotes?symbols=RELIANCE.NS,TCS.NS,INFY.NS,ICICIBANK.NS,SBIN.NS,HDFCBANK.NS,TATAMOTORS.NS,BHARTIARTL.NS,ITC.NS,SUNPHARMA.NS,LT.NS'
+        );
         if (liveRes.ok) {
           const livePayload = await liveRes.json();
           quotesObj = livePayload?.data?.quotes;
@@ -220,6 +264,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
                 : (s.price > 0 ? Number(((change / s.price) * 100).toFixed(2)) : 0);
               return {
                 ...s,
+                name: q.name || s.name,
                 price: newPrice,
                 change24h: change,
                 changePercent: changePercent,
@@ -231,64 +276,114 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
         );
       }
 
+      // 3b. Periodically enrich universe with real 30-day history, RSI(14), MACD, Bollinger, PE, 52W High/Low
+      const nowMs = Date.now();
+      if (nowMs - universeLoadedRef.current > 180000) {
+        universeLoadedRef.current = nowMs;
+        apiFetch('/api/v1/realtime/universe')
+          .then((r) => (r.ok ? r.json() : null))
+          .then((uPayload) => {
+            const uList = uPayload?.data?.stocks;
+            if (!Array.isArray(uList) || uList.length === 0) return;
+            setStocks((prev) =>
+              prev.map((s) => {
+                const liveProf = uList.find((u: any) => u.symbol === s.symbol || u.full_symbol === `${s.symbol}.NS`);
+                if (!liveProf) return s;
+                return {
+                  ...s,
+                  name: liveProf.name || s.name,
+                  sector: liveProf.sector || s.sector,
+                  price: Number(liveProf.price || s.price),
+                  change24h: liveProf.change24h !== undefined ? Number(liveProf.change24h) : s.change24h,
+                  changePercent: liveProf.changePercent !== undefined ? Number(liveProf.changePercent) : s.changePercent,
+                  isUp: liveProf.isUp !== undefined ? Boolean(liveProf.isUp) : s.isUp,
+                  marketCap: liveProf.marketCap || s.marketCap,
+                  peRatio: liveProf.peRatio !== null && liveProf.peRatio !== undefined ? Number(liveProf.peRatio) : s.peRatio,
+                  high52w: liveProf.high52w !== null && liveProf.high52w !== undefined ? Number(liveProf.high52w) : s.high52w,
+                  low52w: liveProf.low52w !== null && liveProf.low52w !== undefined ? Number(liveProf.low52w) : s.low52w,
+                  description: liveProf.description || s.description,
+                  history: Array.isArray(liveProf.history) && liveProf.history.length > 0 ? liveProf.history : s.history,
+                  indicators: liveProf.indicators ? { ...s.indicators, ...liveProf.indicators } : s.indicators,
+                };
+              })
+            );
+          })
+          .catch(() => {
+            // Reset timestamp on transient error so next cycle retries
+            universeLoadedRef.current = 0;
+          });
+      }
+
       // 4. Fetch Latest PPO Policy Signals from /api/v1/signals/latest
       const signalsRes = await apiFetch('/api/v1/signals/latest');
       if (signalsRes.ok) {
         const signalsPayload = await signalsRes.json();
         const rawSignalsData = signalsPayload?.data;
-        if (rawSignalsData) {
-          const signalArray: any[] = Array.isArray(rawSignalsData)
-            ? rawSignalsData
-            : typeof rawSignalsData === 'object'
-            ? Object.values(rawSignalsData)
-            : [];
+        const signalArray: any[] = Array.isArray(rawSignalsData)
+          ? rawSignalsData
+          : rawSignalsData && typeof rawSignalsData === 'object'
+          ? Object.values(rawSignalsData)
+          : [];
 
-          if (signalArray.length > 0) {
-            const actionMap: Record<string, 'BUY' | 'SELL' | 'HOLD'> = {
-              BUY: 'BUY',
-              SELL: 'SELL',
-              HOLD: 'HOLD',
-              1: 'BUY',
-              2: 'SELL',
-              0: 'HOLD',
-            };
+        const actionMap: Record<string, 'BUY' | 'SELL' | 'HOLD'> = {
+          BUY: 'BUY',
+          SELL: 'SELL',
+          HOLD: 'HOLD',
+          1: 'BUY',
+          2: 'SELL',
+          0: 'HOLD',
+        };
 
-            const mapped: AISignal[] = signalArray.map((sig: any, idx: number) => {
-              const cleanSym = (sig.symbol || 'RELIANCE').replace('.NS', '');
-              const act = actionMap[sig.action] || 'HOLD';
-              const effAct = actionMap[sig.effective_action] || act;
-              const closePr = Number(sig.close_price || 2845);
-              return {
-                id: sig.signal_id || `sig-${idx}-${cleanSym}`,
-                symbol: cleanSym,
-                name: `${cleanSym} Equities`,
-                action: act,
-                effectiveAction: effAct,
-                confidence: typeof sig.confidence === 'number' ? Number(sig.confidence.toFixed(2)) : 0.88,
-                price: closePr,
-                targetPrice: Number((closePr * 1.05).toFixed(2)),
-                stopLoss: Number((closePr * 0.96).toFixed(2)),
-                timeframe: sig.interval === '1m' ? '1m Intraday' : sig.interval === '5m' ? '5m Intraday' : 'Daily (24h horizon)',
-                timestamp: sig.timestamp ? new Date(sig.timestamp).toLocaleTimeString() : 'Just now',
-                model: sig.model_id || 'PPO-FinRL-v4.2',
-                riskStatus: sig.status === 'TIMEFRAME_MISMATCH' ? 'CONVERTED' : (sig.risk_evaluation?.status || 'APPROVED'),
-                riskReason: sig.rejection_reason || sig.risk_evaluation?.reason || 'Approved by autonomous risk gateway',
-                rationale: sig.rejection_reason
-                  ? sig.rejection_reason
-                  : `Policy evaluated on completed bars with regime-aware feature state tensor.`,
-              };
-            });
-            setSignals(mapped);
+        const mapped: AISignal[] = signalArray.map((sig: any, idx: number) => {
+          const cleanSym = (sig.symbol || 'RELIANCE').replace('.NS', '');
+          const act = actionMap[sig.action] || 'HOLD';
+          const effAct = actionMap[sig.effective_action] || act;
+          const closePr = Number(sig.close_price || 0);
+          return {
+            id: sig.signal_id || `sig-${idx}-${cleanSym}`,
+            symbol: cleanSym,
+            name: `${cleanSym} Equities`,
+            action: act,
+            effectiveAction: effAct,
+            confidence: typeof sig.confidence === 'number' ? Number(sig.confidence.toFixed(2)) : 0.85,
+            price: closePr,
+            targetPrice: Number((closePr * 1.05).toFixed(2)),
+            stopLoss: Number((closePr * 0.96).toFixed(2)),
+            timeframe: sig.interval === '1m' ? '1m Intraday' : sig.interval === '5m' ? '5m Intraday' : 'Daily (24h horizon)',
+            timestamp: sig.timestamp ? new Date(sig.timestamp).toLocaleTimeString() : 'Just now',
+            model: sig.model_id || 'PPO-FinRL-v4.2',
+            riskStatus: sig.status === 'TIMEFRAME_MISMATCH' ? 'CONVERTED' : (sig.risk_evaluation?.status || 'APPROVED'),
+            riskReason: sig.rejection_reason || sig.risk_evaluation?.reason || 'Approved by autonomous risk gateway',
+            rationale: sig.rejection_reason
+              ? sig.rejection_reason
+              : `Policy evaluated on completed bars with regime-aware feature state tensor.`,
+          };
+        });
+        setSignals(mapped);
+        localStorage.setItem('trademind_signals', JSON.stringify(mapped));
+      }
+
+      // 5. Fetch Isolated User Workspace (Wallet & Stock Buckets)
+      const wsRes = await apiFetch('/api/v1/trading/workspace');
+      if (wsRes.ok) {
+        const wsPayload = await wsRes.json();
+        const wsData = wsPayload?.data;
+        if (wsData) {
+          if (typeof wsData.wallet_balance === 'number') {
+            setWalletBalance(wsData.wallet_balance);
+          }
+          if (Array.isArray(wsData.buckets)) {
+            setBuckets(wsData.buckets);
           }
         }
       }
 
-      // 5. Fetch Portfolios from /api/v1/trading/portfolios
+      // 6. Fetch User-Scoped Portfolios from /api/v1/trading/portfolios
       const portRes = await apiFetch('/api/v1/trading/portfolios');
       if (portRes.ok) {
         const portPayload = await portRes.json();
         const rawPorts = portPayload?.data;
-        if (Array.isArray(rawPorts) && rawPorts.length > 0) {
+        if (Array.isArray(rawPorts)) {
           const backendPorts: Portfolio[] = rawPorts.map((p: any) => {
             const holdings: PortfolioHolding[] = Array.isArray(p.positions)
               ? p.positions.map((pos: any) => {
@@ -368,18 +463,20 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
             }
             return backendPorts;
           });
-          if (!backendPorts.some((bp) => bp.id === activePortfolioId)) {
+          if (backendPorts.length > 0 && !backendPorts.some((bp) => bp.id === activePortfolioId)) {
             setActivePortfolioId(backendPorts[0].id);
+          } else if (backendPorts.length === 0 && activePortfolioId) {
+            setActivePortfolioId('');
           }
         }
       }
 
-      // 6. Fetch Trades History from /api/v1/trading/trades
-      const tradesRes = await apiFetch('/api/v1/trading/trades');
+      // 7. Fetch User-Scoped Trades History from /api/v1/trading/trades (all fills up to 500)
+      const tradesRes = await apiFetch('/api/v1/trading/trades?limit=500');
       if (tradesRes.ok) {
         const tradesPayload = await tradesRes.json();
         const rawTrades = tradesPayload?.data;
-        if (Array.isArray(rawTrades) && rawTrades.length > 0) {
+        if (Array.isArray(rawTrades)) {
           const backendTrades: OrderTrade[] = rawTrades.map((t: any) => ({
             id: String(t.id ? `TRD-${t.id}` : t.trade_id || `TRD-${Math.floor(1000 + Math.random() * 9000)}`),
             portfolioId: String(t.portfolio_id || '1'),
@@ -389,15 +486,20 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
             quantity: Number(t.quantity || 0),
             price: Number(t.price || 0),
             slippage: Number(t.slippage || 0),
-            slippageBps: 3,
+            slippageBps: Number(t.metadata?.slippage_bps ?? 3),
             fee: Number(t.fee || 0),
             totalValue: Number(t.gross_value || (Number(t.quantity || 0) * Number(t.price || 0)).toFixed(2)),
             netPnL: Number(t.realized_pnl || 0),
             status: t.risk_status || 'FILLED',
-            rationale: `PPO Model execution (${t.metadata?.model_id || 'v1.0'})`,
+            rationale: t.metadata?.rationale || `PPO Model execution (${t.metadata?.model_id || 'v1.0'})`,
           }));
           setTrades((prev) => {
-            if (prev.length === backendTrades.length && prev.length > 0 && prev[0].id === backendTrades[0].id) {
+            if (
+              prev.length === backendTrades.length &&
+              (backendTrades.length === 0 ||
+                (prev[0]?.id === backendTrades[0]?.id &&
+                  prev[prev.length - 1]?.id === backendTrades[backendTrades.length - 1]?.id))
+            ) {
               return prev;
             }
             return backendTrades;
@@ -475,12 +577,65 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return () => clearInterval(interval);
   }, [syncWithBackend]);
 
+  const livePortfolios = useMemo(() => {
+    const stockPriceMap = new Map<string, number>();
+    stocks.forEach((s) => {
+      if (s.price > 0) {
+        const clean = s.symbol.replace('.NS', '').toUpperCase();
+        stockPriceMap.set(clean, s.price);
+        stockPriceMap.set(s.symbol.toUpperCase(), s.price);
+      }
+    });
+
+    return portfolios.map((p) => {
+      if (!p.holdings || p.holdings.length === 0) {
+        return p;
+      }
+
+      const prelimHoldings = p.holdings.map((h) => {
+        const clean = h.symbol.replace('.NS', '').toUpperCase();
+        const livePrice = stockPriceMap.get(clean) ?? stockPriceMap.get(h.symbol.toUpperCase()) ?? h.currentPrice;
+        const currentVal = Number((h.shares * livePrice).toFixed(2));
+        const investedCost = h.shares * h.averagePrice;
+        const pnl = Number((currentVal - investedCost).toFixed(2));
+        const pnlPct = investedCost > 0 ? Number(((pnl / investedCost) * 100).toFixed(2)) : 0;
+        return {
+          ...h,
+          currentPrice: livePrice,
+          currentValue: currentVal,
+          unrealizedPnL: pnl,
+          unrealizedPnLPercent: pnlPct,
+        };
+      });
+
+      const holdingsMarketVal = prelimHoldings.reduce((acc, h) => acc + h.currentValue, 0);
+      const totalVal = Number((p.cash + holdingsMarketVal).toFixed(2));
+      const totalPnL = Number((totalVal - p.initialCapital).toFixed(2));
+      const totalPnLPct = p.initialCapital > 0 ? Number(((totalPnL / p.initialCapital) * 100).toFixed(2)) : 0;
+
+      const updatedHoldings = prelimHoldings.map((h) => ({
+        ...h,
+        weightPercent: totalVal > 0 ? Number(((h.currentValue / totalVal) * 100).toFixed(1)) : 0,
+      }));
+
+      return {
+        ...p,
+        investedValue: Number(holdingsMarketVal.toFixed(2)),
+        totalValue: totalVal,
+        totalPnL,
+        totalPnLPercent: totalPnLPct,
+        holdings: updatedHoldings,
+      };
+    });
+  }, [portfolios, stocks]);
+
   const activePortfolio = useMemo(() => {
+    if (livePortfolios.length === 0) return null;
     return (
-      portfolios.find((p) => p.id === activePortfolioId || p.name === activePortfolioId) ||
-      portfolios[0]
+      livePortfolios.find((p) => p.id === activePortfolioId || p.name === activePortfolioId) ||
+      livePortfolios[0]
     );
-  }, [portfolios, activePortfolioId]);
+  }, [livePortfolios, activePortfolioId]);
 
   const createBucket = (name: string, description: string, symbols: string[], color?: string) => {
     const newBucket: StockBucket = {
@@ -492,16 +647,24 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       updatedAt: new Date().toISOString(),
       color: color || '#00C087',
     };
-    setBuckets((prev) => [newBucket, ...prev]);
+    setBuckets((prev) => {
+      const next = [newBucket, ...prev];
+      persistWorkspaceBuckets(next);
+      return next;
+    });
   };
 
   const deleteBucket = (id: string) => {
-    setBuckets((prev) => prev.filter((b) => b.id !== id));
+    setBuckets((prev) => {
+      const next = prev.filter((b) => b.id !== id);
+      persistWorkspaceBuckets(next);
+      return next;
+    });
   };
 
   const addStockToBucket = (bucketId: string, symbol: string) => {
-    setBuckets((prev) =>
-      prev.map((b) => {
+    setBuckets((prev) => {
+      const next = prev.map((b) => {
         if (b.id !== bucketId) return b;
         if (b.symbols.includes(symbol)) return b;
         return {
@@ -509,21 +672,25 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
           symbols: [...b.symbols, symbol],
           updatedAt: new Date().toISOString(),
         };
-      })
-    );
+      });
+      persistWorkspaceBuckets(next);
+      return next;
+    });
   };
 
   const removeStockFromBucket = (bucketId: string, symbol: string) => {
-    setBuckets((prev) =>
-      prev.map((b) => {
+    setBuckets((prev) => {
+      const next = prev.map((b) => {
         if (b.id !== bucketId) return b;
         return {
           ...b,
           symbols: b.symbols.filter((s) => s !== symbol),
           updatedAt: new Date().toISOString(),
         };
-      })
-    );
+      });
+      persistWorkspaceBuckets(next);
+      return next;
+    });
   };
 
   const createPortfolio = async (
@@ -634,13 +801,9 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       return { success: false, message: 'Portfolio not found.' };
     }
 
-    if (targetPort.name.toLowerCase() === 'default') {
-      return { success: false, message: "The 'default' portfolio cannot be deleted." };
-    }
-
     // Try deleting on backend
     try {
-      const res = await apiFetch(`/api/v1/trading/portfolios/${encodeURIComponent(targetPort.name || targetPort.id)}`, {
+      const res = await apiFetch(`/api/v1/trading/portfolios/${encodeURIComponent(targetPort.id || targetPort.name)}`, {
         method: 'DELETE',
       });
       const data = await res.json();
@@ -654,8 +817,8 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     // Update local state
     setPortfolios((prev) => {
       const remaining = prev.filter((p) => p.id !== targetPort.id && p.name !== targetPort.name);
-      if (remaining.length > 0 && (activePortfolioId === targetPort.id || activePortfolioId === targetPort.name)) {
-        setActivePortfolioId(remaining[0].id);
+      if (activePortfolioId === targetPort.id || activePortfolioId === targetPort.name) {
+        setActivePortfolioId(remaining.length > 0 ? remaining[0].id : '');
       }
       return remaining;
     });
@@ -797,6 +960,62 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   const executeCustomTrade = async (params: OrderExecutionParams): Promise<{ success: boolean; message: string }> => {
+    if (!activePortfolio) {
+      return { success: false, message: 'Create a portfolio first before placing simulated orders.' };
+    }
+
+    const fullSymbol = params.symbol.includes('.') ? params.symbol : `${params.symbol}.NS`;
+
+    // Persist authoritative BUY/SELL order in backend SQLite ledger
+    try {
+      const res = await apiFetch('/api/v1/trading/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          portfolio: activePortfolio.id || activePortfolio.name,
+          symbol: fullSymbol,
+          action: params.action,
+          quantity: params.quantity,
+          price: params.price,
+          slippage_bps: params.slippageBps ?? 3,
+          fee_rate_percent: params.feeRatePercent ?? 0.05,
+          rationale: `Simulated ${params.action} order on ${activePortfolio.name}`,
+        }),
+      });
+      const payload = await res.json().catch(() => null);
+      if (res.ok && payload?.success && payload?.data?.trade) {
+        const t = payload.data.trade;
+        const recordedTrade: OrderTrade = {
+          id: `TRD-${t.id}`,
+          portfolioId: String(t.portfolio_id || activePortfolio.id),
+          timestamp: t.created_at ? new Date(t.created_at).toLocaleTimeString() : 'Just now',
+          symbol: (t.symbol || params.symbol).replace('.NS', ''),
+          action: t.action || params.action,
+          quantity: Number(t.quantity || params.quantity),
+          price: Number(t.price || params.price),
+          slippage: Number(t.slippage || 0),
+          slippageBps: params.slippageBps ?? 3,
+          fee: Number(t.fee || 0),
+          totalValue: Number((Number(t.quantity || 0) * Number(t.price || 0)).toFixed(2)),
+          netPnL: Number(t.realized_pnl || 0),
+          status: t.risk_status || 'APPROVED',
+          rationale: t.metadata?.rationale || `Simulated order fill on ${activePortfolio.name}`,
+        };
+        setTrades((prev) => [recordedTrade, ...prev]);
+        await syncWithBackend();
+        return {
+          success: true,
+          message: `Executed ${recordedTrade.action} ${recordedTrade.quantity} ${recordedTrade.symbol} at ₹${recordedTrade.price.toFixed(2)} (Slippage: ₹${recordedTrade.slippage.toFixed(2)}, Fee: ₹${recordedTrade.fee.toFixed(2)})`,
+        };
+      }
+      return {
+        success: false,
+        message: payload?.error?.message || 'Order rejected by backend execution engine.',
+      };
+    } catch {
+      // Offline network fallback: local simulated execution
+    }
+
     const stock = stocks.find((s) => s.symbol === params.symbol);
     const companyName = stock?.name || params.symbol;
 
@@ -827,21 +1046,6 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       prev.map((p) => (p.id === activePortfolio.id ? result.updatedPortfolio! : p))
     );
 
-    // Call backend step endpoint
-    try {
-      await apiFetch('/api/v1/trading/step', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          symbol: `${params.symbol}.NS`,
-          portfolio: activePortfolio.name,
-        }),
-      });
-      syncWithBackend();
-    } catch {
-      // Offline execution succeeded locally
-    }
-
     return {
       success: true,
       message: `Executed ${params.action} ${params.quantity} ${params.symbol} at ₹${result.executedPrice.toFixed(2)} (Slippage: ₹${result.slippageCost.toFixed(2)}, Fee: ₹${result.feeCost.toFixed(2)})`,
@@ -849,6 +1053,9 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   const executeSignalTrade = async (signalId: string): Promise<{ success: boolean; message: string }> => {
+    if (!activePortfolio) {
+      return { success: false, message: 'Create a portfolio first before executing signals.' };
+    }
     const signal = signals.find((s) => s.id === signalId);
     if (!signal) return { success: false, message: 'Signal not found' };
 
@@ -860,42 +1067,46 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     );
 
     if (check.effectiveAction === 'HOLD') {
-      const holdAudit: OrderTrade = {
-        id: `TRD-${Math.floor(1000 + Math.random() * 9000)}`,
-        portfolioId: activePortfolio.id,
-        timestamp: 'Just now',
-        symbol: signal.symbol,
-        action: 'HOLD',
-        quantity: 0,
-        price: signal.price,
-        slippage: 0,
-        slippageBps: 0,
-        fee: 0,
-        totalValue: 0,
-        netPnL: 0,
-        status: 'POLICY_HOLD',
-        rationale: check.reason,
-      };
-      setTrades((prev) => [holdAudit, ...prev]);
+      try {
+        await apiFetch('/api/v1/trading/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            portfolio: activePortfolio.id || activePortfolio.name,
+            symbol: signal.symbol.includes('.') ? signal.symbol : `${signal.symbol}.NS`,
+            action: 'HOLD',
+            quantity: 0,
+            price: signal.price,
+            slippage_bps: 0,
+            fee_rate_percent: 0,
+            rationale: check.reason,
+          }),
+        });
+        await syncWithBackend();
+      } catch {
+        const holdAudit: OrderTrade = {
+          id: `TRD-${Math.floor(1000 + Math.random() * 9000)}`,
+          portfolioId: activePortfolio.id,
+          timestamp: 'Just now',
+          symbol: signal.symbol,
+          action: 'HOLD',
+          quantity: 0,
+          price: signal.price,
+          slippage: 0,
+          slippageBps: 0,
+          fee: 0,
+          totalValue: 0,
+          netPnL: 0,
+          status: 'POLICY_HOLD',
+          rationale: check.reason,
+        };
+        setTrades((prev) => [holdAudit, ...prev]);
+      }
       return { success: false, message: check.reason };
     }
 
     const targetOutlay = Math.min(activePortfolio.cash * 0.25, 25000);
     const calculatedQty = Math.max(1, Math.floor(targetOutlay / signal.price));
-
-    // Try executing signal on backend first
-    try {
-      await apiFetch('/api/v1/trading/execute-signal', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          signal_id: signalId,
-          portfolio: activePortfolio.name,
-        }),
-      });
-    } catch {
-      // Local fallback
-    }
 
     return executeCustomTrade({
       symbol: signal.symbol,
@@ -915,6 +1126,9 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const targetPort = targetPortfolioIdOrName
       ? portfolios.find((p) => p.id === targetPortfolioIdOrName || p.name === targetPortfolioIdOrName) || activePortfolio
       : activePortfolio;
+    if (!targetPort) {
+      return { success: false, message: 'Create a portfolio first before rebalancing.' };
+    }
 
     // 1. Call backend rebalance endpoint with chosen mode
     try {
@@ -1103,19 +1317,35 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       return { success: false, message: 'Please enter a valid amount.' };
     }
 
+    try {
+      const res = await apiFetch('/api/v1/trading/wallet/deposit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          amount,
+          target_portfolio_id: targetPortfolioId || undefined,
+        }),
+      });
+      if (res.ok) {
+        const payload = await res.json();
+        if (typeof payload?.data?.wallet_balance === 'number') {
+          setWalletBalance(payload.data.wallet_balance);
+        } else {
+          setWalletBalance((prev) => prev + amount);
+        }
+        await syncWithBackend();
+        return {
+          success: true,
+          message: `₹${amount.toLocaleString('en-IN')} deposited successfully via ${method}!`,
+        };
+      }
+    } catch {
+      // Offline fallback updates scoped local state
+    }
+
     setWalletBalance((prev) => prev + amount);
 
     if (targetPortfolioId) {
-      try {
-        await apiFetch(`/api/v1/trading/portfolios/${encodeURIComponent(targetPortfolioId)}/deposit`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ amount }),
-        });
-      } catch {
-        // Local wallet balance remains updated
-      }
-
       setPortfolios((prev) =>
         prev.map((p) => {
           if (p.id === targetPortfolioId || p.name === targetPortfolioId) {
@@ -1148,18 +1378,39 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       return { success: false, message: 'Insufficient funds in trading wallet. Add money first.' };
     }
 
-    setWalletBalance((prev) => prev - amount);
-
     try {
-      await apiFetch(`/api/v1/trading/portfolios/${encodeURIComponent(targetPortfolioId)}/deposit`, {
+      const res = await apiFetch('/api/v1/trading/wallet/transfer', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount }),
+        body: JSON.stringify({
+          amount,
+          target_portfolio_id: targetPortfolioId,
+        }),
       });
+      if (res.ok) {
+        const payload = await res.json();
+        if (typeof payload?.data?.wallet_balance === 'number') {
+          setWalletBalance(payload.data.wallet_balance);
+        } else {
+          setWalletBalance((prev) => prev - amount);
+        }
+        await syncWithBackend();
+        return {
+          success: true,
+          message: `₹${amount.toLocaleString('en-IN')} allocated to portfolio cash!`,
+        };
+      } else {
+        const err = await res.json().catch(() => null);
+        return {
+          success: false,
+          message: err?.error?.message || 'Transfer rejected by backend wallet service.',
+        };
+      }
     } catch {
-      // Local wallet balance remains updated
+      // Offline fallback updates scoped local state
     }
 
+    setWalletBalance((prev) => prev - amount);
     setPortfolios((prev) =>
       prev.map((p) => {
         if (p.id === targetPortfolioId || p.name === targetPortfolioId) {
@@ -1189,33 +1440,31 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       symbols.map(async (sym) => {
         const cleanSym = sym.replace('.NS', '');
         const stockObj = stocks.find((s) => s.symbol === cleanSym);
-        const currentP = stockObj ? stockObj.price : 1500;
+        const currentP = stockObj ? stockObj.price : 0;
 
-        try {
-          const res = await evaluateSignalBackend(cleanSym);
-          if (res.action) {
-            results[cleanSym] = {
-              action: res.action,
-              confidence: 0.88,
-              price: res.price || currentP,
-              rationale: res.message,
-            };
-            return;
-          }
-        } catch {
-          // Fall through to algorithmic prediction heuristic
+        const res = await evaluateSignalBackend(cleanSym);
+        if (res.success && res.action) {
+          results[cleanSym] = {
+            action: res.action,
+            confidence: 0.85,
+            price: res.price || currentP,
+            rationale: res.message,
+          };
+          return;
         }
 
-        // Heuristic fallback based on momentum / moving average indicators
-        const isBullish = stockObj ? stockObj.changePercent > 0.5 : Math.random() > 0.5;
-        const isBearish = stockObj ? stockObj.changePercent < -1.0 : false;
-        const action: 'BUY' | 'SELL' | 'HOLD' = isBullish ? 'BUY' : isBearish ? 'SELL' : 'HOLD';
+        // Deterministic live-indicator fallback only if backend policy cannot evaluate symbol
+        const rsi = stockObj?.indicators?.rsi14 ?? 50;
+        const macd = stockObj?.indicators?.macd ?? 0;
+        const chg = stockObj?.changePercent ?? 0;
+        const action: 'BUY' | 'SELL' | 'HOLD' =
+          rsi < 40 || (chg > 0.75 && macd > 0) ? 'BUY' : rsi > 70 || chg < -1.25 ? 'SELL' : 'HOLD';
 
         results[cleanSym] = {
           action,
-          confidence: Number((0.75 + Math.random() * 0.2).toFixed(2)),
+          confidence: Number(Math.min(0.9, 0.65 + Math.abs(chg) * 0.05).toFixed(2)),
           price: currentP,
-          rationale: `${action} signal inferred from PPO feature tensor (Momentum: ${stockObj?.changePercent ?? 0}%, RSI: 52.4).`,
+          rationale: `${action} derived from live market indicators (24h: ${chg.toFixed(2)}%, RSI14: ${rsi.toFixed(1)}, MACD: ${macd.toFixed(2)}).`,
         };
       })
     );
@@ -1224,80 +1473,66 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   const runBacktest = async (config: BacktestConfig): Promise<BacktestResult> => {
-    try {
-      const firstAsset = (config.assets.split(',')[0] || 'RELIANCE').trim().toUpperCase();
-      const symbol = firstAsset.includes('.') ? firstAsset : `${firstAsset}.NS`;
-      const strategyType = (config.strategyType || 'buy_and_hold').toLowerCase();
+    const firstAsset = (config.assets.split(',')[0] || 'RELIANCE').trim().toUpperCase();
+    const symbol = firstAsset.includes('.') ? firstAsset : `${firstAsset}.NS`;
+    const strategyType = (config.strategyType || 'buy_and_hold').toLowerCase();
 
-      const res = await apiFetch('/api/v1/backtests', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: `Sim_${strategyType}_${Date.now()}`,
-          symbol: symbol || 'RELIANCE.NS',
-          strategy_type: strategyType,
-          initial_capital: config.capital || 100000,
-          start_date: config.startDate || undefined,
-          end_date: config.endDate || undefined,
-        }),
-      });
-      if (res.ok) {
-        const bData = await res.json();
-        if (bData.success && bData.data) {
-          const run = bData.data.run || bData.data;
-          const tradesCount = run.total_trades || 142;
-          return {
-            totalReturn: run.total_return_pct ? `+${Number(run.total_return_pct).toFixed(2)}%` : '+42.84%',
-            annReturn: run.annualized_return_pct ? `${Number(run.annualized_return_pct).toFixed(2)}%` : '28.15%',
-            sharpe: run.sharpe_ratio ? Number(Number(run.sharpe_ratio).toFixed(2)) : 2.41,
-            sortino: run.sortino_ratio ? Number(Number(run.sortino_ratio).toFixed(2)) : 3.18,
-            maxDd: run.max_drawdown_pct ? `-${Number(run.max_drawdown_pct).toFixed(2)}%` : '-8.42%',
-            winRate: run.win_rate_pct ? `${Number(run.win_rate_pct).toFixed(1)}%` : '63.7%',
-            turnover: '1.45x',
-            tradesCount: tradesCount,
-            totalFees: `₹${Number(run.total_fees || 3420.50).toFixed(2)}`,
-            equityCurve: [
-              { period: 'Jan 24', agentEquity: 100, benchmarkEquity: 100, dualMaEquity: 100 },
-              { period: 'Feb 24', agentEquity: 104, benchmarkEquity: 101, dualMaEquity: 99 },
-              { period: 'Mar 24', agentEquity: 109, benchmarkEquity: 103, dualMaEquity: 101 },
-              { period: 'Apr 24', agentEquity: 107, benchmarkEquity: 98, dualMaEquity: 97 },
-              { period: 'May 24', agentEquity: 114, benchmarkEquity: backendConnected ? 102 : 100, dualMaEquity: 101 },
-              { period: 'Jun 24', agentEquity: 119, benchmarkEquity: 106, dualMaEquity: 104 },
-              { period: 'Jul 24', agentEquity: 125, benchmarkEquity: 109, dualMaEquity: 106 },
-              { period: 'Aug 24', agentEquity: 131, benchmarkEquity: 112, dualMaEquity: 107 },
-              { period: 'Sep 24', agentEquity: 136, benchmarkEquity: 115, dualMaEquity: 108 },
-              { period: 'Oct 24', agentEquity: 142.8, benchmarkEquity: 118.9, dualMaEquity: 109.4 },
-            ],
-          };
-        }
-      }
-    } catch {
-      // Local fallback
+    const res = await apiFetch('/api/v1/backtests?sync=true', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: `Sim_${strategyType}_${Date.now()}`,
+        symbol: symbol || 'RELIANCE.NS',
+        strategy_type: strategyType,
+        initial_capital: config.capital || 100000,
+        start_date: config.startDate || undefined,
+        end_date: config.endDate || undefined,
+      }),
+    });
+    const bData = await res.json();
+    if (!res.ok || !bData.success || !bData.data) {
+      throw new Error(bData?.error?.message || 'Backtest execution failed on backend.');
     }
 
-    await new Promise((resolve) => setTimeout(resolve, 600));
+    const run = bData.data.run || bData.data;
+    const metrics = run.metrics || run;
+    const retVal = Number(metrics.total_return_pct ?? 0);
+    const annVal = Number(metrics.annualized_return_pct ?? 0);
+    const maxDdVal = Number(metrics.max_drawdown_pct ?? 0);
+
+    let equityCurve: { period: string; agentEquity: number; benchmarkEquity: number; dualMaEquity: number }[] = [];
+    if (run.id) {
+      const eqRes = await apiFetch(`/api/v1/backtests/${run.id}/equity-curve`);
+      if (eqRes.ok) {
+        const eqJson = await eqRes.json();
+        const pts = eqJson?.data || [];
+        const baseCap = Number(run.initial_capital || config.capital || 100000);
+        const step = Math.max(1, Math.floor(pts.length / 20));
+        equityCurve = pts
+          .filter((_: any, i: number) => i % step === 0 || i === pts.length - 1)
+          .map((pt: any) => {
+            const normVal = baseCap > 0 ? Number(((Number(pt.portfolio_value) / baseCap) * 100).toFixed(2)) : 100;
+            return {
+              period: String(pt.timestamp || '').slice(0, 10),
+              agentEquity: normVal,
+              benchmarkEquity: 100,
+              dualMaEquity: normVal,
+            };
+          });
+      }
+    }
+
     return {
-      totalReturn: '+42.84%',
-      annReturn: '28.15%',
-      sharpe: 2.41,
-      sortino: 3.18,
-      maxDd: '-8.42%',
-      winRate: '63.7%',
-      turnover: '1.45x',
-      tradesCount: 142,
-      totalFees: '₹3,420.50',
-      equityCurve: [
-        { period: 'Jan 24', agentEquity: 100, benchmarkEquity: 100, dualMaEquity: 100 },
-        { period: 'Feb 24', agentEquity: 104, benchmarkEquity: 101, dualMaEquity: 99 },
-        { period: 'Mar 24', agentEquity: 109, benchmarkEquity: 103, dualMaEquity: 101 },
-        { period: 'Apr 24', agentEquity: 107, benchmarkEquity: 98, dualMaEquity: 97 },
-        { period: 'May 24', agentEquity: 114, benchmarkEquity: 102, dualMaEquity: 101 },
-        { period: 'Jun 24', agentEquity: 119, benchmarkEquity: 106, dualMaEquity: 104 },
-        { period: 'Jul 24', agentEquity: 125, benchmarkEquity: 109, dualMaEquity: 106 },
-        { period: 'Aug 24', agentEquity: 131, benchmarkEquity: 112, dualMaEquity: 107 },
-        { period: 'Sep 24', agentEquity: 136, benchmarkEquity: 115, dualMaEquity: 108 },
-        { period: 'Oct 24', agentEquity: 142.8, benchmarkEquity: 118.9, dualMaEquity: 109.4 },
-      ],
+      totalReturn: `${retVal >= 0 ? '+' : ''}${retVal.toFixed(2)}%`,
+      annReturn: `${annVal.toFixed(2)}%`,
+      sharpe: Number(Number(metrics.sharpe_ratio ?? 0).toFixed(2)),
+      sortino: Number(Number(metrics.sortino_ratio ?? 0).toFixed(2)),
+      maxDd: `-${Math.abs(maxDdVal).toFixed(2)}%`,
+      winRate: `${Number(metrics.win_rate_pct ?? 0).toFixed(1)}%`,
+      turnover: `${Number(metrics.turnover ?? 0).toFixed(2)}x`,
+      tradesCount: Number(metrics.total_trades ?? run.total_trades ?? 0),
+      totalFees: `₹${Number(metrics.total_fees ?? 0).toFixed(2)}`,
+      equityCurve,
     };
   };
 
@@ -1391,7 +1626,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     () => ({
       stocks,
       buckets,
-      portfolios,
+      portfolios: livePortfolios,
       activePortfolio,
       activePortfolioId,
       signals,
@@ -1440,7 +1675,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [
       stocks,
       buckets,
-      portfolios,
+      livePortfolios,
       activePortfolio,
       activePortfolioId,
       signals,

@@ -113,23 +113,26 @@ class PaperTradingService:
         self,
         signal: Dict[str, Any] | RLTradingSignal | str,
         portfolio_name_or_id: Optional[str | int] = None,
+        user_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Evaluate and execute simulated trade against a paper trading portfolio.
         
         Args:
             signal: Signal dict, RLTradingSignal instance, or signal_id string.
             portfolio_name_or_id: Target portfolio identifier (defaults to 'default' or signal.portfolio_id).
+            user_id: Optional authenticated owner ID for portfolio isolation.
             
         Returns:
             Dict containing execution outcome, executed trade details, or structured rejection reason.
         """
         with self._exec_lock:
-            return self._process_signal_locked(signal, portfolio_name_or_id)
+            return self._process_signal_locked(signal, portfolio_name_or_id, user_id=user_id)
 
     def _process_signal_locked(
         self,
         signal: Dict[str, Any] | RLTradingSignal | str,
         portfolio_name_or_id: Optional[str | int] = None,
+        user_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         try:
             db.session.expire_all()
@@ -189,7 +192,10 @@ class PaperTradingService:
             )
 
         # 4. Resolve Target Portfolio
-        target_port = self._resolve_portfolio(portfolio_name_or_id or sig_data.get("portfolio_id"))
+        target_port = self._resolve_portfolio(
+            portfolio_name_or_id or sig_data.get("portfolio_id"),
+            user_id=user_id,
+        )
         if not target_port:
             return self._record_rejection(
                 signal_id, "PORTFOLIO_NOT_FOUND", "Target simulation portfolio not found.", symbol=symbol
@@ -561,22 +567,35 @@ class PaperTradingService:
             logger.warning("[%s] Risk policy evaluation fallback: %s", symbol, exc)
             return {"approved": True, "reason": "Risk check completed with fallback."}
 
-    def _resolve_portfolio(self, port_ref: Optional[str | int]) -> Optional[PaperPortfolio]:
-        """Resolve portfolio by ID, name, or fallback to 'default'."""
+    def _resolve_portfolio(
+        self, port_ref: Optional[str | int], user_id: Optional[str] = None
+    ) -> Optional[PaperPortfolio]:
+        """Resolve portfolio by ID or name, scoped to user_id when provided."""
+        uid = str(user_id).strip() if user_id and str(user_id).strip() else None
         if port_ref is not None:
             if isinstance(port_ref, int) or (isinstance(port_ref, str) and port_ref.isdigit()):
-                p = db.session.get(PaperPortfolio, int(port_ref))
+                query = PaperPortfolio.query.filter_by(id=int(port_ref))
+                if uid is not None:
+                    query = query.filter_by(user_id=uid)
+                p = query.first()
                 if p:
                     return p
-            p = PaperPortfolio.query.filter_by(name=str(port_ref)).first()
+            query = PaperPortfolio.query.filter_by(name=str(port_ref))
+            if uid is not None:
+                query = query.filter_by(user_id=uid)
+            p = query.first()
             if p:
                 return p
+            if uid is not None:
+                return None
 
-        # Fallback to default portfolio
-        default_port = PaperPortfolio.query.filter_by(name="default").first()
+        # Fallback to user's default portfolio
+        target_uid = uid or "default_user"
+        default_port = PaperPortfolio.query.filter_by(user_id=target_uid, name="default").first()
         if not default_port:
             default_port = PaperPortfolio(
                 name="default",
+                user_id=target_uid,
                 initial_cash=100000.0,
                 cash=100000.0,
                 portfolio_value=100000.0,
@@ -621,9 +640,9 @@ class PaperTradingService:
     # Portfolio Management & Query API
     # =========================================================================
 
-    def enable_paper_trading(self, portfolio_ref: str | int) -> bool:
+    def enable_paper_trading(self, portfolio_ref: str | int, user_id: Optional[str] = None) -> bool:
         """Enable automated paper trading for a portfolio."""
-        p = self._resolve_portfolio(portfolio_ref)
+        p = self._resolve_portfolio(portfolio_ref, user_id=user_id)
         if not p:
             return False
         p.is_active = True
@@ -631,9 +650,9 @@ class PaperTradingService:
         db.session.commit()
         return True
 
-    def disable_paper_trading(self, portfolio_ref: str | int) -> bool:
+    def disable_paper_trading(self, portfolio_ref: str | int, user_id: Optional[str] = None) -> bool:
         """Pause automated paper trading for a portfolio."""
-        p = self._resolve_portfolio(portfolio_ref)
+        p = self._resolve_portfolio(portfolio_ref, user_id=user_id)
         if not p:
             return False
         p.is_active = False
@@ -641,16 +660,16 @@ class PaperTradingService:
         db.session.commit()
         return True
 
-    def get_portfolio_status(self, portfolio_ref: str | int) -> Optional[Dict[str, Any]]:
+    def get_portfolio_status(self, portfolio_ref: str | int, user_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
         """Retrieve full status, cash, positions, and performance for portfolio."""
-        p = self._resolve_portfolio(portfolio_ref)
+        p = self._resolve_portfolio(portfolio_ref, user_id=user_id)
         if not p:
             return None
         return p.to_dict(include_positions=True, include_bucket=True)
 
-    def get_positions(self, portfolio_ref: str | int) -> List[Dict[str, Any]]:
+    def get_positions(self, portfolio_ref: str | int, user_id: Optional[str] = None) -> List[Dict[str, Any]]:
         """Retrieve active open positions for a portfolio."""
-        p = self._resolve_portfolio(portfolio_ref)
+        p = self._resolve_portfolio(portfolio_ref, user_id=user_id)
         if not p:
             return []
         return [pos.to_dict() for pos in p.positions if pos.quantity > 0]
@@ -660,9 +679,10 @@ class PaperTradingService:
         portfolio_ref: str | int,
         page: int = 1,
         limit: int = 20,
+        user_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Retrieve paginated trade history for portfolio."""
-        p = self._resolve_portfolio(portfolio_ref)
+        p = self._resolve_portfolio(portfolio_ref, user_id=user_id)
         if not p:
             return {"trades": [], "total": 0, "page": page, "page_size": limit, "total_pages": 0}
 
@@ -680,17 +700,22 @@ class PaperTradingService:
             "total_pages": int(np.ceil(total / safe_limit)) if total > 0 else 0,
         }
 
-    def get_risk_events(self, portfolio_ref: str | int) -> List[Dict[str, Any]]:
+    def get_risk_events(self, portfolio_ref: str | int, user_id: Optional[str] = None) -> List[Dict[str, Any]]:
         """Retrieve risk rejection events for portfolio."""
-        p = self._resolve_portfolio(portfolio_ref)
+        p = self._resolve_portfolio(portfolio_ref, user_id=user_id)
         if not p:
             return []
         events = RiskEventRecord.query.filter_by(portfolio_id=p.id).order_by(RiskEventRecord.id.desc()).all()
         return [e.to_dict() for e in events]
 
-    def get_trade_by_signal_id(self, signal_id: str) -> Optional[Dict[str, Any]]:
+    def get_trade_by_signal_id(self, signal_id: str, user_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
         """Lookup executed trade by source signal_id."""
-        trade = PaperTrade.query.filter_by(signal_id=str(signal_id)).first()
+        query = PaperTrade.query.filter_by(signal_id=str(signal_id))
+        if user_id and str(user_id).strip():
+            query = query.join(PaperPortfolio, PaperTrade.portfolio_id == PaperPortfolio.id).filter(
+                PaperPortfolio.user_id == str(user_id).strip()
+            )
+        trade = query.first()
         return trade.to_dict() if trade else None
 
     def get_engine_health(self) -> Dict[str, Any]:

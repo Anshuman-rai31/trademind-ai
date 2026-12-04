@@ -54,7 +54,7 @@ export const RegimeView: React.FC = () => {
       <div className="bg-white p-5 sm:p-6 rounded-[24px] border border-[#CBD5E1] shadow-sm">
         <h4 className="text-sm font-bold text-slate-900 mb-0.5">Hidden Markov Model (HMM) Sequence Band</h4>
         <p className="text-xs text-slate-500 mb-4">
-          Continuous hidden-state outputs fed directly into the quantitative strategy model's observation state tensor to regulate trade sizing.
+          Market state classifications used to adjust position sizing across trending, range-bound, and volatile conditions.
         </p>
 
         <div className="w-full flex h-10 rounded-2xl overflow-hidden border border-slate-200 mb-4 text-xs font-semibold text-white text-center leading-10 font-mono shadow-xs">

@@ -189,10 +189,11 @@ def seed_default_portfolio(app: Flask) -> None:
 
     with app.app_context():
         try:
-            if PaperPortfolio.query.filter_by(name="default").first() is not None:
+            if PaperPortfolio.query.filter_by(user_id="default_user", name="default").first() is not None:
                 return
             portfolio = PaperPortfolio(
                 name="default",
+                user_id="default_user",
                 initial_cash=100000.0,
                 cash=100000.0,
                 portfolio_value=100000.0,
@@ -210,7 +211,7 @@ def _run_sqlite_column_migrations(app: Flask) -> None:
     from sqlalchemy import text
     try:
         with db.engine.connect() as conn:
-            # Check paper_portfolios columns
+            # Check paper_portfolios columns and per-user unique constraints
             res = conn.execute(text("PRAGMA table_info(paper_portfolios);")).fetchall()
             existing_cols = {row[1] for row in res} if res else set()
 
@@ -224,9 +225,22 @@ def _run_sqlite_column_migrations(app: Flask) -> None:
                 if "description" not in existing_cols:
                     conn.execute(text("ALTER TABLE paper_portfolios ADD COLUMN description TEXT;"))
                 if "user_id" not in existing_cols:
-                    conn.execute(text("ALTER TABLE paper_portfolios ADD COLUMN user_id VARCHAR(50);"))
+                    conn.execute(text("ALTER TABLE paper_portfolios ADD COLUMN user_id VARCHAR(128) DEFAULT 'default_user';"))
                 if "is_active" not in existing_cols:
                     conn.execute(text("ALTER TABLE paper_portfolios ADD COLUMN is_active BOOLEAN DEFAULT 1;"))
+
+                conn.execute(text("UPDATE paper_portfolios SET user_id = 'default_user' WHERE user_id IS NULL OR TRIM(user_id) = '';"))
+
+                idx_rows = conn.execute(text("PRAGMA index_list(paper_portfolios);")).fetchall()
+                for idx_row in idx_rows:
+                    idx_name = idx_row[1]
+                    is_unique = bool(idx_row[2])
+                    if idx_name == "ix_paper_portfolios_name" and is_unique:
+                        conn.execute(text("DROP INDEX IF EXISTS ix_paper_portfolios_name;"))
+                        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_paper_portfolios_name ON paper_portfolios (name);"))
+
+                conn.execute(text("CREATE INDEX IF NOT EXISTS ix_paper_portfolios_user_id ON paper_portfolios (user_id);"))
+                conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS uq_paper_portfolio_user_name ON paper_portfolios (user_id, name);"))
                 conn.commit()
 
             # Check paper_trades columns
@@ -234,6 +248,15 @@ def _run_sqlite_column_migrations(app: Flask) -> None:
             existing_trade_cols = {row[1] for row in res_trades} if res_trades else set()
             if existing_trade_cols and "signal_id" not in existing_trade_cols:
                 conn.execute(text("ALTER TABLE paper_trades ADD COLUMN signal_id VARCHAR(40);"))
+                conn.commit()
+
+            # Check backtest_runs user_id column
+            res_bt = conn.execute(text("PRAGMA table_info(backtest_runs);")).fetchall()
+            existing_bt_cols = {row[1] for row in res_bt} if res_bt else set()
+            if existing_bt_cols and "user_id" not in existing_bt_cols:
+                conn.execute(text("ALTER TABLE backtest_runs ADD COLUMN user_id VARCHAR(128) DEFAULT 'default_user';"))
+                conn.execute(text("UPDATE backtest_runs SET user_id = 'default_user' WHERE user_id IS NULL OR TRIM(user_id) = '';"))
+                conn.execute(text("CREATE INDEX IF NOT EXISTS ix_backtest_runs_user_id ON backtest_runs (user_id);"))
                 conn.commit()
     except Exception as exc:
         app.logger.warning("Migration check error (non-fatal): %s", exc)
@@ -256,6 +279,7 @@ def init_db(app: Flask) -> None:
         RiskEventRecord,
     )
     from .models.trading_signal import RLTradingSignal  # noqa: F401
+    from .models.user_workspace import UserWorkspace  # noqa: F401
 
     with app.app_context():
         db.create_all()

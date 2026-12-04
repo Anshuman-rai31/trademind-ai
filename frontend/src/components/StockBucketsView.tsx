@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useTrading } from '../TradingContext';
+import { CreateBucketModal } from './CreateBucketModal';
 import {
   Plus,
   Trash2,
@@ -9,18 +10,12 @@ import {
   Sparkles,
   Rocket,
   CheckCircle2,
-  AlertCircle,
-  HelpCircle,
-  TrendingUp,
-  TrendingDown,
-  Minus,
 } from 'lucide-react';
 
 export const StockBucketsView: React.FC = () => {
   const {
     buckets,
     stocks,
-    createBucket,
     deleteBucket,
     addStockToBucket,
     removeStockFromBucket,
@@ -32,10 +27,6 @@ export const StockBucketsView: React.FC = () => {
 
   // Create Bucket Modal State
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [bucketName, setBucketName] = useState('');
-  const [bucketDesc, setBucketDesc] = useState('');
-  const [selectedSymbols, setSelectedSymbols] = useState<string[]>([]);
-  const [colorPick, setColorPick] = useState('#00C087');
 
   // Launch Portfolio Modal State
   const [showLaunchModal, setShowLaunchModal] = useState(false);
@@ -59,23 +50,6 @@ export const StockBucketsView: React.FC = () => {
   const showToast = (text: string, type: 'success' | 'info' = 'success') => {
     setToastMsg({ type, text });
     setTimeout(() => setToastMsg(null), 4000);
-  };
-
-  const handleToggleSymbol = (sym: string) => {
-    setSelectedSymbols((prev) =>
-      prev.includes(sym) ? prev.filter((s) => s !== sym) : [...prev, sym]
-    );
-  };
-
-  const handleSaveBucket = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!bucketName.trim()) return;
-    createBucket(bucketName, bucketDesc, selectedSymbols, colorPick);
-    setShowCreateModal(false);
-    setBucketName('');
-    setBucketDesc('');
-    setSelectedSymbols([]);
-    showToast(`Created stock bucket "${bucketName}" with ${selectedSymbols.length} constituents.`);
   };
 
   const openLaunchModal = (bucketId: string) => {
@@ -117,7 +91,7 @@ export const StockBucketsView: React.FC = () => {
         ...prev,
         [bucketId]: res,
       }));
-      showToast(`Evaluated AI PPO policy across ${bucket.symbols.length} stocks in ${bucket.name}.`);
+      showToast(`Updated BUY/HOLD/SELL signals for ${bucket.symbols.length} stocks in ${bucket.name}.`);
     } catch (err: any) {
       showToast('Signal evaluation encountered an error.', 'info');
     } finally {
@@ -141,11 +115,11 @@ export const StockBucketsView: React.FC = () => {
           <div className="flex items-center gap-2">
             <h2 className="text-base font-bold text-slate-900">Thematic Stock Buckets &amp; Baskets</h2>
             <span className="text-[10px] font-mono bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-bold">
-              RL Policy Enabled
+              Signal Screening Ready
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Group securities into custom quantitative research baskets, predict BUY/HOLD/SELL signals with PPO AI, and deploy instantly to live virtual portfolios.
+            Group NSE stocks into personal baskets, check live BUY/HOLD/SELL signals, and launch virtual portfolios in one click.
           </p>
         </div>
 
@@ -218,7 +192,7 @@ export const StockBucketsView: React.FC = () => {
                 <div className="mt-4">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-[10px] font-mono uppercase text-slate-400 tracking-wider font-bold">
-                      Basket Constituents &amp; AI Status
+                      Basket Stocks &amp; Signal Status
                     </span>
                     <button
                       onClick={() => setActiveAddStockBucketId(activeAddStockBucketId === bucket.id ? null : bucket.id)}
@@ -297,7 +271,7 @@ export const StockBucketsView: React.FC = () => {
                             </span>
                           ) : (
                             <span className="text-[10px] text-slate-400 font-mono italic">
-                              AI: unread
+                              Not evaluated
                             </span>
                           )}
 
@@ -325,10 +299,10 @@ export const StockBucketsView: React.FC = () => {
                   onClick={() => handlePredictBucket(bucket.id)}
                   disabled={isPredicting || bucket.symbols.length === 0}
                   className="px-3.5 py-2 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                  title="Predict BUY / HOLD / SELL recommendations across all stocks using PPO model"
+                  title="Evaluate BUY / HOLD / SELL signals for all stocks in this basket"
                 >
                   <Sparkles className={`w-3.5 h-3.5 text-sky-600 ${isPredicting ? 'animate-spin' : ''}`} />
-                  <span>{isPredicting ? 'Predicting AI Signals...' : 'Predict Buy/Sell/Hold'}</span>
+                  <span>{isPredicting ? 'Checking Signals...' : 'Check Buy/Sell/Hold'}</span>
                 </button>
 
                 <button
@@ -350,7 +324,7 @@ export const StockBucketsView: React.FC = () => {
           <div className="col-span-2 bg-white rounded-[24px] p-10 text-center border border-dashed border-slate-300">
             <h4 className="text-base font-bold text-slate-700">No Stock Buckets Created</h4>
             <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-              Organize stocks into thematic groupings to quickly test, evaluate PPO buy/sell/hold predictions, and allocate capital in your portfolios.
+              Group NSE stocks into custom themes to track prices, check signals, and launch virtual portfolios.
             </p>
             <button
               onClick={() => setShowCreateModal(true)}
@@ -431,106 +405,13 @@ export const StockBucketsView: React.FC = () => {
         </div>
       )}
 
-      {/* Create Bucket Modal */}
-      {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-[28px] w-full max-w-xl p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in zoom-in-95">
-            <div className="flex justify-between items-center pb-3 border-b border-slate-100">
-              <h3 className="text-base font-bold text-slate-900">Create New Stock Bucket</h3>
-              <button
-                onClick={() => setShowCreateModal(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveBucket} className="space-y-4 text-xs font-mono">
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">Bucket Name *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Infrastructure Supercycle"
-                  value={bucketName}
-                  onChange={(e) => setBucketName(e.target.value)}
-                  className="w-full bg-[#F3F6FA] border border-slate-200 rounded-xl p-2.5 text-slate-800 font-sans focus:outline-none focus:ring-2 focus:ring-black"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">Description</label>
-                <textarea
-                  rows={2}
-                  placeholder="Thematic investment hypothesis or trading rules..."
-                  value={bucketDesc}
-                  onChange={(e) => setBucketDesc(e.target.value)}
-                  className="w-full bg-[#F3F6FA] border border-slate-200 rounded-xl p-2.5 text-slate-800 font-sans focus:outline-none focus:ring-2 focus:ring-black"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-bold mb-1.5">
-                  Select Constituents ({selectedSymbols.length} selected)
-                </label>
-                <div className="max-h-44 overflow-y-auto space-y-1.5 p-2 bg-[#F3F6FA] rounded-xl border border-slate-200">
-                  {stocks.map((stock) => {
-                    const isSelected = selectedSymbols.includes(stock.symbol);
-                    return (
-                      <div
-                        key={stock.symbol}
-                        onClick={() => handleToggleSymbol(stock.symbol)}
-                        className={`p-2 rounded-lg flex items-center justify-between cursor-pointer transition ${
-                          isSelected ? 'bg-black text-white' : 'bg-white hover:bg-slate-100 text-slate-800'
-                        }`}
-                      >
-                        <div>
-                          <span className="font-bold">{stock.symbol}</span>
-                          <span className="text-[11px] opacity-70 ml-2">{stock.name}</span>
-                        </div>
-                        <span className="font-bold">₹{stock.price.toFixed(0)}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-bold mb-1.5">Color Tag</label>
-                <div className="flex gap-2">
-                  {['#00C087', '#0284C7', '#F7931A', '#8B5CF6', '#F43F5E', '#0B1320'].map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => setColorPick(c)}
-                      className={`w-7 h-7 rounded-full border-2 transition cursor-pointer ${
-                        colorPick === c ? 'border-black scale-110' : 'border-transparent'
-                      }`}
-                      style={{ backgroundColor: c }}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 flex justify-end gap-2 font-sans">
-                <button
-                  type="button"
-                  onClick={() => setShowCreateModal(false)}
-                  className="px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-full bg-black hover:bg-slate-800 text-white text-xs font-bold shadow-md cursor-pointer"
-                >
-                  Create Bucket
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <CreateBucketModal
+        isOpen={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        onCreated={(name, count) =>
+          showToast(`Created stock bucket "${name}" with ${count} constituents.`)
+        }
+      />
     </div>
   );
 };
