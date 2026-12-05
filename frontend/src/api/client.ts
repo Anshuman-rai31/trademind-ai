@@ -54,20 +54,31 @@ export async function apiFetch(input: RequestInfo | URL, init: RequestInit = {})
     return headers;
   };
 
+  const doFetch = async (token: string | null): Promise<Response> => {
+    try {
+      return await fetch(targetUrl, {
+        ...init,
+        headers: buildHeaders(token),
+      });
+    } catch {
+      const targetDesc =
+        API_BASE_URL || (typeof window !== 'undefined' ? window.location.origin : 'backend API');
+      throw new ApiClientError(
+        `Cannot reach backend API (${targetDesc}). The server may be waking up or returning 502 — check Render status/logs and retry.`,
+        503,
+        'BACKEND_UNREACHABLE'
+      );
+    }
+  };
+
   const targetUrl = resolveApiUrl(input);
   const token = await getFreshIdToken(false);
-  let response = await fetch(targetUrl, {
-    ...init,
-    headers: buildHeaders(token),
-  });
+  let response = await doFetch(token);
 
   if (response.status === 401 && auth?.currentUser) {
     const refreshedToken = await getFreshIdToken(true);
     if (refreshedToken) {
-      response = await fetch(targetUrl, {
-        ...init,
-        headers: buildHeaders(refreshedToken),
-      });
+      response = await doFetch(refreshedToken);
     }
   }
 

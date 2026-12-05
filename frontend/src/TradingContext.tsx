@@ -1546,9 +1546,9 @@ export const TradingProvider: React.FC<{ children: React.ReactNode; userUid?: st
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
       await syncWithBackend();
-      if (res.ok && data.success) {
+      if (res.ok && data?.success) {
         const sig = data.data;
         const act: 'BUY' | 'SELL' | 'HOLD' = (sig.effective_action || sig.action || 'HOLD') as any;
         const pr = Number(sig.close_price || 0);
@@ -1561,7 +1561,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode; userUid?: st
       }
       return {
         success: false,
-        message: data.error?.message || 'Signal evaluation failed on backend',
+        message: data?.error?.message || `Signal evaluation failed on backend (HTTP ${res.status})`,
       };
     } catch (err: any) {
       return {

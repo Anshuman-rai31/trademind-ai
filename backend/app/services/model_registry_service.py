@@ -10,9 +10,10 @@ import json
 import logging
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
-from stable_baselines3 import PPO
+if TYPE_CHECKING:
+    from stable_baselines3 import PPO
 
 from ..config import PROJECT_ROOT
 from ..data.pipeline import sanitize_filename_component
@@ -290,6 +291,8 @@ class ModelRegistryService:
         # Check cache
         if self._cached_ppo is not None and self._cached_model_id == model_rec.model_id:
             return self._cached_ppo, model_rec
+
+        from stable_baselines3 import PPO
 
         # Load PPO policy
         model = PPO.load(str(abs_path), device="cpu")

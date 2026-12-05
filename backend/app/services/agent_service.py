@@ -8,10 +8,12 @@ from __future__ import annotations
 import json
 import logging
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
-from stable_baselines3 import PPO
+
+if TYPE_CHECKING:
+    from stable_baselines3 import PPO
 
 from ..config import PROJECT_ROOT
 from ..data.pipeline import sanitize_filename_component
@@ -266,6 +268,8 @@ class AgentService:
         path_str = str(path.resolve())
         if self._cached_model is not None and self._cached_model_path == path_str:
             return self._cached_model
+
+        from stable_baselines3 import PPO
 
         model = PPO.load(path_str, device="cpu")
         self._cached_model = model
