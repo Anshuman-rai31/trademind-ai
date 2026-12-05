@@ -77,8 +77,10 @@ function formatFirebaseAuthError(error: unknown): string {
       return 'For security, please sign in again before performing this action.';
     case 'auth/operation-not-allowed':
       return 'This sign-in method is not enabled in Firebase Authentication. Enable Email/Password and Google in Firebase Console → Authentication → Sign-in method.';
-    case 'auth/unauthorized-domain':
-      return 'This domain is not authorized for Firebase sign-in. Add localhost / 127.0.0.1 in Firebase Console → Authentication → Settings → Authorized domains.';
+    case 'auth/unauthorized-domain': {
+      const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+      return `This domain (${host}) is not authorized for Firebase sign-in. Add ${host} in Firebase Console → Authentication → Settings → Authorized domains.`;
+    }
     default:
       return err?.message || 'Authentication failed. Please try again.';
   }
