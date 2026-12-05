@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
@@ -20,6 +21,7 @@ from ..data.pipeline import sanitize_filename_component
 from ..data.validator import validate_symbol
 from ..db import db, safe_json_dumps, safe_serialize
 from ..models.model_registry import RegisteredModel
+from ..rl.lightweight_inference import load_ppo_for_inference
 
 logger = logging.getLogger(__name__)
 
@@ -40,8 +42,9 @@ class ModelRegistryService:
 
     def __init__(self, models_dir: Optional[Path] = None):
         self.models_dir = Path(models_dir) if models_dir else PROJECT_ROOT / "models"
-        self._cached_ppo: Optional[PPO] = None
+        self._cached_ppo: Optional[Any] = None
         self._cached_model_id: Optional[str] = None
+        self._load_lock = threading.Lock()
 
     def sync_local_artifacts(self) -> int:
         """Scan models directory and register untracked model artifacts into SQLite."""
@@ -288,24 +291,22 @@ class ModelRegistryService:
         if not abs_path.exists():
             raise FileNotFoundError(f"Model artifact not found at {abs_path}")
 
-        # Check cache
-        if self._cached_ppo is not None and self._cached_model_id == model_rec.model_id:
-            return self._cached_ppo, model_rec
+        # Check cache (protected by lock to prevent parallel worker spikes)
+        with self._load_lock:
+            if self._cached_ppo is not None and self._cached_model_id == model_rec.model_id:
+                return self._cached_ppo, model_rec
 
-        from stable_baselines3 import PPO
+            model = load_ppo_for_inference(abs_path)
 
-        # Load PPO policy
-        model = PPO.load(str(abs_path), device="cpu")
+            # Verify observation space dimension
+            expected_dim = model_rec.obs_dimension
+            actual_shape = getattr(model.observation_space, "shape", None)
+            if actual_shape and actual_shape[0] != expected_dim:
+                raise ValueError(
+                    f"Model observation dimension mismatch: expected {expected_dim}, "
+                    f"model observation_space is {actual_shape}"
+                )
 
-        # Verify observation space dimension
-        expected_dim = model_rec.obs_dimension
-        actual_shape = getattr(model.observation_space, "shape", None)
-        if actual_shape and actual_shape[0] != expected_dim:
-            raise ValueError(
-                f"Model observation dimension mismatch: expected {expected_dim}, "
-                f"model observation_space is {actual_shape}"
-            )
-
-        self._cached_ppo = model
-        self._cached_model_id = model_rec.model_id
-        return model, model_rec
+            self._cached_ppo = model
+            self._cached_model_id = model_rec.model_id
+            return model, model_rec

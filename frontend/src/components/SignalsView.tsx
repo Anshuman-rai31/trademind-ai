@@ -50,11 +50,22 @@ export const SignalsView: React.FC = () => {
     setEvalResultMsg(null);
     try {
       const coreSymbols = ['RELIANCE', 'TCS', 'INFY', 'ICICIBANK', 'SBIN'];
-      await Promise.all(coreSymbols.map((sym) => evaluateSignalBackend(sym, '1d')));
-      setEvalResultMsg({
-        success: true,
-        msg: 'Updated live BUY, HOLD, and SELL market signals across top 5 NSE stocks.',
-      });
+      const results = [];
+      for (const sym of coreSymbols) {
+        results.push(await evaluateSignalBackend(sym, '1d'));
+      }
+      const failed = results.find((r) => !r.success);
+      if (failed) {
+        setEvalResultMsg({
+          success: false,
+          msg: failed.message || 'Signal evaluation failed for one or more NSE symbols.',
+        });
+      } else {
+        setEvalResultMsg({
+          success: true,
+          msg: 'Updated live BUY, HOLD, and SELL market signals across top 5 NSE stocks.',
+        });
+      }
       setTimeout(() => setEvalResultMsg(null), 5000);
     } catch (err: any) {
       setEvalResultMsg({ success: false, msg: err?.message || 'Batch signal evaluation failed' });

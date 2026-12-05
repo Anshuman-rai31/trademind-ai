@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
 
@@ -20,6 +21,7 @@ from ..data.pipeline import sanitize_filename_component
 from ..data.validator import validate_symbol
 from ..models.agent import AgentRun
 from ..rl.actions import TradingAction
+from ..rl.lightweight_inference import load_ppo_for_inference
 
 logger = logging.getLogger(__name__)
 
@@ -34,8 +36,9 @@ class AgentService:
 
     def __init__(self, models_dir: Optional[Path] = None):
         self.models_dir = Path(models_dir) if models_dir else PROJECT_ROOT / "models"
-        self._cached_model: Optional[PPO] = None
+        self._cached_model: Optional[Any] = None
         self._cached_model_path: Optional[str] = None
+        self._load_lock = threading.Lock()
 
     def find_model_artifact(self, symbol: Optional[str] = None) -> Optional[Path]:
         """Locate a trained PPO model artifact (.zip) in models directory."""
@@ -263,15 +266,14 @@ class AgentService:
             ),
         }
 
-    def _load_model(self, path: Path) -> PPO:
+    def _load_model(self, path: Path) -> Any:
         """Load and cache PPO model instance from disk."""
         path_str = str(path.resolve())
-        if self._cached_model is not None and self._cached_model_path == path_str:
-            return self._cached_model
+        with self._load_lock:
+            if self._cached_model is not None and self._cached_model_path == path_str:
+                return self._cached_model
 
-        from stable_baselines3 import PPO
-
-        model = PPO.load(path_str, device="cpu")
-        self._cached_model = model
-        self._cached_model_path = path_str
-        return model
+            model = load_ppo_for_inference(path)
+            self._cached_model = model
+            self._cached_model_path = path_str
+            return model

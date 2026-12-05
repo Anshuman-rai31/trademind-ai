@@ -10,21 +10,30 @@ from gymnasium.envs.registration import register
 from .actions import TradingAction
 from .config import EnvConfig
 from .environment import TradingEnvironment
-from .training import (
-    TestBenchmarkReport,
-    TrainingConfig,
-    TrainingResult,
-    ValidationCallback,
-    evaluate_on_test_period,
-    evaluate_policy_in_env,
-    prepare_splits_with_warmup,
-    train_ppo_agent,
-)
 
 register(
     id="TradeMind-v0",
     entry_point="backend.app.rl.environment:TradingEnvironment",
 )
+
+_TRAINING_EXPORTS = {
+    "TestBenchmarkReport",
+    "TrainingConfig",
+    "TrainingResult",
+    "ValidationCallback",
+    "evaluate_on_test_period",
+    "evaluate_policy_in_env",
+    "prepare_splits_with_warmup",
+    "train_ppo_agent",
+}
+
+
+def __getattr__(name: str):
+    if name in _TRAINING_EXPORTS:
+        from . import training
+
+        return getattr(training, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 __all__ = [
     # Environment & Actions
